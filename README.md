@@ -59,7 +59,7 @@ hintergrund = "#000000CC"
 
 ## iGPU bevorzugen
 
-Auf Laptops mit zwei Grafikkarten braucht die App auf der integrierten Grafik deutlich weniger Arbeitsspeicher (gemessen etwa 94 MB statt 168 MB). So stellt man das ein:
+Auf Laptops mit zwei Grafikkarten (z. B. Intel + NVIDIA) muss die App auf der **integrierten Grafik** laufen, sonst ist der Hintergrund des Overlays **nicht durchsichtig**, sondern deckend. Auf der dedizierten Grafikkarte geht der Alphakanal verloren; das ist eine Grenze von OpenGL auf solchen Laptops. Nebenbei braucht die App auf der integrierten Grafik deutlich weniger Arbeitsspeicher (gemessen etwa 94 MB statt 168 MB). So stellt man das ein:
 
 1. Einstellungen → System → Anzeige → Grafik
 2. `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe` hinzufügen
@@ -73,6 +73,7 @@ Ob es wirkt, zeigt die Zeile *Grafik* im Einstellungsfenster. Die App greift daf
 
 ## Grenzen
 
+- Auf der dedizierten Grafikkarte eines Laptops mit zwei Grafikkarten ist der Hintergrund deckend (siehe *iGPU bevorzugen*).
 - Der Modus *Bitte nicht stören* von Windows 11 wird nicht erkannt. Nur bei Vollbild-Anwendungen und Präsentationen spielt die App keinen Ton.
 - Der Timer-Stand wird nicht gespeichert. Nach einem Neustart beginnt Fokusphase 1.
 

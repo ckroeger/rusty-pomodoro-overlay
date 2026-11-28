@@ -537,6 +537,14 @@ mod tests {
     }
 
     #[test]
+    fn ein_bom_am_anfang_stoert_nicht() {
+        // PowerShell und ältere Editoren schreiben UTF-8 mit BOM
+        let (e, fehler) = lesen("\u{FEFF}fokus_minuten = 50\n").unwrap();
+
+        assert_eq!((e.fokus_minuten, fehler), (50, vec![]));
+    }
+
+    #[test]
     fn fehlende_schluessel_nehmen_still_die_voreinstellung() {
         let (e, fehler) = lesen("fokus_minuten = 50\n").unwrap();
 

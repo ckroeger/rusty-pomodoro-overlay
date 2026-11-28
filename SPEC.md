@@ -662,7 +662,7 @@ Freie Funktionen ohne Trait: Mutex/Event, Autostart (Registry), `stoeren_erlaubt
 Gehört zu v1. Das README erklärt:
 - Bauen und Installieren (`cargo install --path .`), Starten, Beenden über das Menü.
 - Ort der Einstellungsdatei und des Theme-Ordners, das Beispiel-Theme aus 7.3.
-- **iGPU bevorzugen:** Auf Laptops mit zwei Grafikkarten braucht die App auf der iGPU deutlich weniger RAM (gemessen ~94 MB statt ~168 MB). Weg: Einstellungen → System → Anzeige → Grafik → `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe` hinzufügen → *Energiesparmodus*. Prüfen über die Zeile *Grafik* im Einstellungsfenster. Die App greift dafür nicht selbst ein. Der Eintrag hängt am Exe-Pfad, `cargo run` braucht einen eigenen.
+- **iGPU bevorzugen:** Auf Laptops mit zwei Grafikkarten ist das **nötig für die Durchsicht**: Auf der dGPU (gemessen: NVIDIA RTX A2000 mit Optimus, OpenGL) geht das Alpha pro Pixel verloren, der Hintergrund wird deckend. Das gilt auch für den Spike und ist eine Grenze von OpenGL auf Hybrid-GPUs (egui #4451), kein Fehler der App. Außerdem braucht die App auf der iGPU deutlich weniger RAM (gemessen ~94 MB statt ~168 MB). Weg: Einstellungen → System → Anzeige → Grafik → `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe` hinzufügen → *Energiesparmodus*. Prüfen über die Zeile *Grafik* im Einstellungsfenster. Die App greift dafür nicht selbst ein. Der Eintrag hängt am Exe-Pfad, `cargo run` braucht einen eigenen.
 - **Autostart** zeigt auf die Exe, aus der er eingeschaltet wurde. Also in der installierten Version einschalten, nicht aus `cargo run` heraus.
 - Grenzen: *Bitte nicht stören* von Windows 11 wird nicht erkannt, nur Vollbild und Präsentation.
 
@@ -702,7 +702,7 @@ Vor dem Abschluss von v1 einmal auf echter Hardware (Windows 11, möglichst Hybr
 
 **Overlay**
 - [ ] Erster Start: Overlay unten rechts im Arbeitsbereich, Fokusphase 1 *bereit*, gedimmt `25:00` mit Startsymbol.
-- [ ] Hintergrund durchsichtig, Ziffern deckend, auf iGPU und dGPU.
+- [ ] Hintergrund durchsichtig, Ziffern deckend, auf der iGPU. Auf der dGPU eines Hybrid-Laptops ist er deckend (bekannte Grenze, Abschnitt 12).
 - [ ] Kein Taskleisten-Eintrag, nicht in Alt+Tab, nimmt beim Start keinen Fokus (Tippen in einem Editor geht weiter).
 - [ ] Linksklick startet, hält an, setzt fort. Leertaste ebenso (nach einem Klick ins Overlay).
 - [ ] Ziehen verschiebt ohne Primäraktion. Halb über den Rand gezogen, rutscht es zurück.

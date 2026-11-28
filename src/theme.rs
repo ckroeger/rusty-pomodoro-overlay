@@ -237,6 +237,14 @@ mod tests {
     }
 
     #[test]
+    fn ein_bom_am_anfang_stoert_nicht() {
+        let (theme, warnungen) = lesen("\u{FEFF}fokus = \"#33FF66\"\n", &datei()).unwrap();
+
+        assert_eq!(warnungen, vec![]);
+        assert_eq!(theme.farben.fokus, farbe(0x33FF66));
+    }
+
+    #[test]
     fn fehlende_felder_erben_von_dunkel() {
         let (theme, warnungen) = lesen("fokus = \"#33FF66\"\n", &datei()).unwrap();
 

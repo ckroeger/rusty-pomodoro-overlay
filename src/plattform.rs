@@ -30,10 +30,11 @@ use windows_sys::Win32::UI::Shell::{
     SHQueryUserNotificationState, SetWindowSubclass, ShellExecuteW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetWindowLongPtrW, GetWindowRect, IsWindowVisible, MB_ICONERROR, MB_OK,
+    GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, GetWindowRect, IsWindowVisible, MB_ICONERROR, MB_OK,
     MessageBoxW, SM_CXSMICON, STYLESTRUCT, SW_HIDE, SW_SHOWNOACTIVATE, SW_SHOWNORMAL,
-    SWP_NOACTIVATE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, ShowWindow, WM_ENDSESSION,
-    WM_STYLECHANGING, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW,
+    SetWindowPos, ShowWindow, WM_ENDSESSION, WM_STYLECHANGING, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    WS_SYSMENU,
 };
 
 use crate::einstellungsdatei::Sicherung;
@@ -137,10 +138,24 @@ pub fn zweiter_start_angefragt(zeigen: HANDLE) -> bool {
 /// gezeichnete Rundungen funktionieren nicht, weil Pixel außerhalb davon schwarz statt
 /// durchsichtig erscheinen. winit setzt den erweiterten Stil bei
 /// jeder eigenen Änderung neu; deshalb hält [`unterklasse_anhaengen`] ihn fest.
+///
+/// Ohne `WS_SYSMENU`: winit setzt es auch bei randlosen Fenstern, und DWM zeichnet dann ein
+/// Schließen-X in die durchsichtige Fläche.
 pub fn als_werkzeugfenster(hwnd: HWND) {
     unsafe {
         let stil = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, werkzeugstil(stil) as isize);
+        let stil = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
+        SetWindowLongPtrW(hwnd, GWL_STYLE, (stil & !WS_SYSMENU) as isize);
+        SetWindowPos(
+            hwnd,
+            std::ptr::null_mut(),
+            0,
+            0,
+            0,
+            0,
+            SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+        );
         let ecken = DWMWCP_ROUND;
         DwmSetWindowAttribute(
             hwnd,
@@ -388,6 +403,10 @@ unsafe extern "system" fn unterklasse(
         WM_STYLECHANGING if wparam as i32 == GWL_EXSTYLE => {
             let stil = unsafe { &mut *(lparam as *mut STYLESTRUCT) };
             stil.styleNew = werkzeugstil(stil.styleNew);
+        }
+        WM_STYLECHANGING if wparam as i32 == GWL_STYLE => {
+            let stil = unsafe { &mut *(lparam as *mut STYLESTRUCT) };
+            stil.styleNew &= !WS_SYSMENU;
         }
         WM_ENDSESSION if wparam != 0 => {
             let sicherung = unsafe { &*(daten as *const Sicherung) };

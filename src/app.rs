@@ -71,6 +71,8 @@ pub struct App {
     hintergrund: Hintergrund,
     /// Klick auf das aktive Theme: Bild neu dekodieren
     bild_neu_laden: bool,
+    /// zweiter Start: Overlay über die anderen Fenster holen (SPEC 10.2)
+    nach_vorn: bool,
 
     fenster: Einstellungsfenster,
     fensteraktionen: Vec<Fensteraktion>,
@@ -122,6 +124,7 @@ impl App {
             tray_gezeichnet: None,
             hintergrund: Hintergrund::default(),
             bild_neu_laden: false,
+            nach_vorn: false,
             fenster: Einstellungsfenster::default(),
             fensteraktionen: Vec::new(),
             autostart: false,
@@ -376,6 +379,9 @@ impl App {
                 plattform::ausblenden(hwnd);
             }
         }
+        if std::mem::take(&mut self.nach_vorn) && soll.sichtbar {
+            plattform::nach_vorn_ohne_fokus(hwnd, soll.immer_im_vordergrund);
+        }
         self.angewandt = Some(soll);
     }
 
@@ -502,6 +508,7 @@ impl eframe::App for App {
                     self.aendern(Aenderung::OverlayAnzeigen(true), jetzt);
                 }
                 self.hinweis.blinken_starten(jetzt);
+                self.nach_vorn = true;
             }
             self.position_pruefen = true;
         } else {

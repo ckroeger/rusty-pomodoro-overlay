@@ -30,11 +30,11 @@ use windows_sys::Win32::UI::Shell::{
     SHQueryUserNotificationState, SetWindowSubclass, ShellExecuteW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, GetWindowRect, IsWindowVisible, MB_ICONERROR, MB_OK,
-    MessageBoxW, SM_CXSMICON, STYLESTRUCT, SW_HIDE, SW_SHOWNOACTIVATE, SW_SHOWNORMAL,
-    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW,
-    SetWindowPos, ShowWindow, WM_ENDSESSION, WM_STYLECHANGING, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
-    WS_SYSMENU,
+    GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, GetWindowRect, HWND_NOTOPMOST, HWND_TOPMOST,
+    IsWindowVisible, MB_ICONERROR, MB_OK, MessageBoxW, SM_CXSMICON, STYLESTRUCT, SW_HIDE,
+    SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, ShowWindow, WM_ENDSESSION, WM_STYLECHANGING,
+    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW, WS_SYSMENU,
 };
 
 use crate::einstellungsdatei::Sicherung;
@@ -184,6 +184,19 @@ pub fn ist_sichtbar(hwnd: HWND) -> bool {
 
 pub fn zeigen_ohne_fokus(hwnd: HWND) {
     unsafe { ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
+}
+
+/// Holt das Fenster über alle normalen Fenster, ohne ihm den Fokus zu geben: kurz
+/// topmost und, wenn es nicht *immer im Vordergrund* ist, gleich wieder normal.
+/// `HWND_NOTOPMOST` legt es dabei direkt unter die topmost-Fenster.
+pub fn nach_vorn_ohne_fokus(hwnd: HWND, immer_im_vordergrund: bool) {
+    let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+    unsafe {
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
+        if !immer_im_vordergrund {
+            SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, flags);
+        }
+    }
 }
 
 pub fn ausblenden(hwnd: HWND) {

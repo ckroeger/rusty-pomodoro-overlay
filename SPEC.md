@@ -533,7 +533,7 @@ Fokusphase 1 ist *bereit*. Ein Autostart verhält sich wie jeder andere Start.
 
 ### 10.2 Zweiter Start
 
-Ein `cargo run` neben einer installierten Instanz zählt ebenso als zweiter Start. Die laufende Instanz fragt das Event im Sekundentakt mit `WaitForSingleObject(event, 0)` ab. Ist es gesetzt: Overlay einblenden (ohne Fokus, *Overlay anzeigen* = an, gespeichert) und einmal aufblinken lassen (wie 6.2 Punkt 2, in der aktuellen Akzentfarbe, auch wenn *Signal im Overlay* aus ist). Kein Ton, kein *Hinweis*.
+Ein `cargo run` neben einer installierten Instanz zählt ebenso als zweiter Start. Die laufende Instanz fragt das Event im Sekundentakt mit `WaitForSingleObject(event, 0)` ab. Ist es gesetzt: Overlay einblenden (ohne Fokus, *Overlay anzeigen* = an, gespeichert), über alle normalen Fenster holen (`SetWindowPos` mit `HWND_TOPMOST` und, ohne *Immer im Vordergrund*, gleich danach `HWND_NOTOPMOST`, beides mit `SWP_NOACTIVATE`) und einmal aufblinken lassen (wie 6.2 Punkt 2, in der aktuellen Akzentfarbe, auch wenn *Signal im Overlay* aus ist). Kein Ton, kein *Hinweis*.
 
 ### 10.3 Autostart
 
@@ -748,7 +748,7 @@ Vor dem Abschluss von v1 einmal auf echter Hardware (Windows 11, möglichst Hybr
 - [ ] Zeile *Grafik* zeigt den Renderer.
 
 **Plattform**
-- [ ] Zweiter Start: keine zweite Instanz, laufendes Overlay erscheint und blinkt.
+- [ ] Zweiter Start: keine zweite Instanz, laufendes Overlay erscheint vor verdeckenden Fenstern (auch ohne *Immer im Vordergrund*), ohne Fokus, und blinkt.
 - [ ] *Mit Windows starten*: Eintrag im Task-Manager unter *Autostart-Apps*, nach Abmelden/Anmelden läuft die App.
 - [ ] Overlay verschieben und sofort abmelden: Position ist gespeichert.
 - [ ] Erzwungener Panic (Testbuild): `absturz.txt` und MessageBox.

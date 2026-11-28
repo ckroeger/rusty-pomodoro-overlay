@@ -384,14 +384,19 @@ impl Einstellungsdatei {
 
     /// Im Sekundentakt: schreibt Fälliges und erkennt Hand-Änderungen.
     /// Liefert die neuen Werte, wenn die Datei von außen geändert wurde.
+    /// Erst lesen, dann schreiben: sonst merkt sich das Schreiben die neue Änderungszeit,
+    /// und eine Hand-Änderung (z. B. eine Reparatur) würde nie gelesen.
     pub fn takt(&mut self, jetzt: Instant) -> Option<&Einstellungen> {
+        let inneres = self.inneres.lock().unwrap();
+        let veraendert = !inneres.pfad.exists() || aenderungszeit(&inneres.pfad) != inneres.gesehen;
+        drop(inneres);
+        let neu = veraendert && self.einlesen();
         let mut inneres = self.inneres.lock().unwrap();
         if inneres.faellig.is_some_and(|f| f <= jetzt) {
             inneres.schreiben();
         }
-        let veraendert = !inneres.pfad.exists() || aenderungszeit(&inneres.pfad) != inneres.gesehen;
         drop(inneres);
-        (veraendert && self.einlesen()).then_some(&self.aktuell)
+        neu.then_some(&self.aktuell)
     }
 
     /// Liest die Datei (legt sie aus der Vorlage an, wenn sie fehlt). Bei einem
@@ -805,6 +810,24 @@ immer_im_vordergrund = false
                 ..Einstellungen::default()
             })
         );
+        assert_eq!(datei.aktuell().1, &[]);
+        assert_eq!(inhalt(&ordner), "fokus_minuten = 30\n");
+    }
+
+    #[test]
+    fn reparatur_wird_erkannt_auch_wenn_eine_verschiebung_faellig_ist() {
+        let ordner = testordner("reparatur_faellig");
+        let t0 = Instant::now();
+        let mut datei = Einstellungsdatei::oeffnen(&ordner);
+        von_hand(&ordner, "fokus_minuten = \n");
+        datei.takt(t0);
+        datei.aendern(Aenderung::Position(10, 20), t0);
+        datei.takt(t0 + Duration::from_secs(2));
+
+        von_hand(&ordner, "fokus_minuten = 30\n");
+        let neu = datei.takt(t0 + Duration::from_secs(3)).cloned();
+
+        assert_eq!(neu.map(|e| e.fokus_minuten), Some(30));
         assert_eq!(datei.aktuell().1, &[]);
         assert_eq!(inhalt(&ordner), "fokus_minuten = 30\n");
     }

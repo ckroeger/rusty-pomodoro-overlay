@@ -8,14 +8,15 @@ status: open
 
 ## Destination
 
-Jede der vier Versionen ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent oder du sie **ohne Rückfragen** bauen kann. Die Reihenfolge steht fest:
+Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent oder du sie **ohne Rückfragen** bauen kann. Die Reihenfolge steht fest, die Nummern ab dem Beispiel-Theme klärt das Ticket [Beispiel-Theme](tickets/07-beispiel-theme.md):
 
 | Version | Inhalt |
 |---|---|
-| v1.1.0 | Theme-Werte per Schieberegler |
+| v1.1.0 | Theme-Editor im Einstellungsfenster |
 | v1.1.1 | Update auf `tray-icon` 0.27 / `muda` 0.22 |
-| v1.2.0 | Build-Pipeline (Test, Build) |
-| v1.3.0 | Windows-Installer |
+| Minor, Nummer offen | Beispiel-Theme |
+| danach | Build-Pipeline (Test, Build) |
+| danach | Windows-Installer |
 
 `SPEC.md` bleibt ein **lebendes Dokument**: Sie beschreibt immer den aktuellen Stand, Änderungen werden in die passenden Abschnitte eingearbeitet, am Anfang steht eine kurze Liste, welche Version was geändert hat. Pipeline und Installer bekommen einen Abschnitt „Build und Auslieferung“.
 
@@ -37,6 +38,7 @@ Jede der vier Versionen ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, das
 
 <!-- eine Zeile pro geschlossenem Ticket: [Titel](link): Kern der Antwort -->
 - [Was ändert sich mit tray-icon 0.27 / muda 0.22?](tickets/02-tray-icon-muda-update.md): Eine Codezeile (`MenuEvent::set_event_handler` erwartet den Closure in `Arc::new`), sonst gleiche API, gleiche doppelte Crates, Exe 2 KB kleiner, Rust ab 1.92. Behebt einen dauerhaft laufenden 15-ms-Timer nach dem Überfahren des Tray-Icons. Keine eigene Entscheidung nötig; am echten Tray noch zu prüfen.
+- [Theme-Werte per Schieberegler](tickets/01-theme-schieberegler.md): Vollständiger Theme-Editor im Einstellungsfenster (Farben, Deckkraft-Regler, Schrift, Bild, Tray-Zeichen, Name). Eingebaute Themes gesperrt, „Als eigenes Theme kopieren“ mit Namensabfrage und eindeutigem Namen. Schreiben mit `toml_edit` nach 1 s Ruhe. Bild wird in den Theme-Ordner kopiert. Kein Löschen, keine einheitliche Deckkraft.
 - [Techniken für einen Windows-Installer](tickets/04-installer-techniken.md): Empfehlung Inno Setup (pro Benutzer ohne Admin, entfernt den `Run`-Wert beim Deinstallieren, `AppMutex` erkennt die laufende Instanz, auf `windows-latest` vorinstalliert). MSI braucht dafür eine Custom Action, MSIX bricht den `Run`-Autostart. Signieren vorerst nicht (Artifact Signing nur USA/Kanada für Einzelpersonen); ohne Warnung und kostenlos ginge nur der Microsoft Store mit MSIX.
 
 ## Not yet specified
@@ -46,5 +48,7 @@ Jede der vier Versionen ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, das
 ## Out of scope
 
 - Linux und macOS: weiterhin nur Windows.
-- Statistiken, Aufgabenlisten, Synchronisierung: nicht Teil dieser vier Versionen.
-- Frei gestaltbare Overlay-Layouts und Klänge je Theme: weiter für später gewünscht, aber nicht in v1.1.0 bis v1.3.0.
+- Statistiken, Aufgabenlisten, Synchronisierung: nicht Teil dieser Versionen.
+- Frei gestaltbare Overlay-Layouts und Klänge je Theme: weiter für später gewünscht, aber nicht in den Versionen dieser Karte.
+- Einheitliche Deckkraft des ganzen Fensters (`LWA_ALPHA`): auf dem eigenen Rechner nicht nötig, macht die Ziffern schlechter lesbar. Falls später für einen Laptop mit dGPU nötig, als Einstellung, nicht als Theme-Feld ([Theme-Werte per Schieberegler](tickets/01-theme-schieberegler.md)).
+- Themes im Einstellungsfenster löschen: geht im Explorer ([Theme-Werte per Schieberegler](tickets/01-theme-schieberegler.md)).

@@ -16,4 +16,5 @@ Wie sieht das App-Icon aus, und wie kommt es in die Exe? Bisher hat die Exe kein
 
 - Fehlen festgestellt beim Grilling zu [Windows-Installer](05-windows-installer.md) (2026-11-29). Der Installer nimmt das App-Icon der Exe für Startmenü-Verknüpfung, *Apps & Features* und `SetupIconFile`.
 - Tray-Icon und Akzentfarben: [SPEC.md](../../../../SPEC.md) Abschnitt 7.5/7.6.
-- Größengrenze der Release-Exe (6,5 MB) prüft die [Build-Pipeline](03-build-pipeline.md).
+- Größengrenze der Release-Exe: 7 MB (angehoben in [Beispiel-Theme](07-beispiel-theme.md)), geprüft von der [Build-Pipeline](03-build-pipeline.md).
+- Möglich, nicht festgelegt: ein Tomaten-Motiv passend zum Beispiel-Theme ([Aussehen von Tomate](12-aussehen-tomate.md)).

@@ -41,11 +41,15 @@ Ein benannter Satz visueller Einstellungen für das Overlay: Akzentfarbe je Phas
 _Vermeiden_: Skin, Stil
 
 **Eingebautes Theme**:
-Ein mit der App ausgeliefertes, nicht änderbares Theme (*Dunkel*, *Hell*).
+Ein in die App eingebautes, nicht änderbares Theme (*Dunkel*, *Hell*).
 
 **Eigenes Theme**:
-Ein vom Nutzer als Datei angelegtes Theme; was es nicht festlegt, übernimmt es von *Dunkel*.
+Ein Theme als Datei im Theme-Ordner; was es nicht festlegt, übernimmt es von *Dunkel*.
 _Vermeiden_: Custom-Theme, Benutzer-Theme
+
+**Beispiel-Theme**:
+Das eigene Theme *Tomate*, das die App beim Anlegen des Theme-Ordners mitliefert; danach ändert und löscht man es wie jedes eigene Theme.
+_Vermeiden_: Demo-Theme, Standard-Theme
 
 **Akzentfarbe**:
 Die Farbe, an der man die aktuelle Phase erkennt; jedes Theme hat eine je Phase.

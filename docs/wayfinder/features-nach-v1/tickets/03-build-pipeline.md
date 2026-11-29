@@ -28,7 +28,7 @@ Entschieden im Grilling am 2026-11-29.
   2. `cargo clippy --all-targets -- -D warnings`
   3. `cargo test` (enthält die Prüfung der Zeilenenden, `tests/zeilenenden.rs`)
   4. `cargo build --release`
-  5. Release-Exe unter 6,5 MB
+  5. Release-Exe unter 6,5 MB (Nachtrag: 7 MB, angehoben in [Beispiel-Theme](07-beispiel-theme.md))
   6. `cargo tree -d` ohne doppelte `skrifa`/`vello_cpu`
 
   Punkte 5 und 6 fallen aus der manuellen Prüfliste (SPEC 13.2) weg.

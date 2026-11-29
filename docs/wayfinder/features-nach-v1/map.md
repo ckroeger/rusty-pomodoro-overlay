@@ -8,15 +8,16 @@ status: open
 
 ## Destination
 
-Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent oder du sie **ohne Rückfragen** bauen kann. Die Reihenfolge steht fest, die Nummern ab dem Beispiel-Theme klärt das Ticket [Beispiel-Theme](tickets/07-beispiel-theme.md):
+Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent oder du sie **ohne Rückfragen** bauen kann. Reihenfolge und Nummern stehen fest; Tutorial-Seite und App-Icon bekommen ihre Nummer in ihren Tickets:
 
 | Version | Inhalt |
 |---|---|
 | v1.1.0 | Theme-Editor im Einstellungsfenster |
 | v1.1.1 | Update auf `tray-icon` 0.27 / `muda` 0.22 |
-| Minor, Nummer offen | Beispiel-Theme |
-| danach | Build-Pipeline (Test, Build) |
-| danach | Windows-Installer |
+| v1.2.0 | Beispiel-Theme *Tomate* |
+| v1.3.0 | Build-Pipeline (Test, Build) |
+| v1.4.0 | Windows-Installer |
+| offen | GitHub Page mit Theme-Tutorial (Englisch, Deutsch), App-Icon |
 
 `SPEC.md` bleibt ein **lebendes Dokument**: Sie beschreibt immer den aktuellen Stand, Änderungen werden in die passenden Abschnitte eingearbeitet, am Anfang steht eine kurze Liste, welche Version was geändert hat. Pipeline und Installer bekommen einen Abschnitt „Build und Auslieferung“.
 
@@ -42,10 +43,12 @@ Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent
 - [Techniken für einen Windows-Installer](tickets/04-installer-techniken.md): Empfehlung Inno Setup (pro Benutzer ohne Admin, entfernt den `Run`-Wert beim Deinstallieren, `AppMutex` erkennt die laufende Instanz, auf `windows-latest` vorinstalliert). MSI braucht dafür eine Custom Action, MSIX bricht den `Run`-Autostart. Signieren vorerst nicht (Artifact Signing nur USA/Kanada für Einzelpersonen); ohne Warnung und kostenlos ginge nur der Microsoft Store mit MSIX.
 - [Build-Pipeline](tickets/03-build-pipeline.md): GitHub Actions auf `windows-latest` bei Push, PR, Handstart und Tag. Prüft fmt, clippy (`-D warnings`), Tests, Release-Build, Größe, doppelte Crates, `cargo audit` (bricht nur beim Tag ab). Das Tag ist die einzige Quelle der Version (`main` trägt `0.0.0-dev`), ergibt ein Release-Draft mit Exe, CycloneDX-SBOM und Prüfsummen.
 - [Windows-Installer](tickets/05-windows-installer.md): Inno Setup pro Benutzer ohne Admin nach `%LOCALAPPDATA%\Programs\`, Kästchen „Mit Windows starten“ (aus) und „starten“ (an), nur Startmenü-Verknüpfung. `AppMutex` wartet auf das Beenden, Deinstallieren entfernt immer den `Run`-Wert, der Datenordner bleibt. Feste `AppId`, Deutsch/Englisch automatisch, unsigniert. Jeder Pipeline-Lauf baut ihn, das Tag hängt `rusty-pomodoro-overlay-setup.exe` ans Release; `cargo install` bleibt.
+- [Beispiel-Theme](tickets/07-beispiel-theme.md): v1.2.0. *Tomate* als eigenes Theme (`tomate.toml` + Muster-PNG eingebettet), die App schreibt es nur, wenn sie beim Start den Theme-Ordner anlegt; aktiv bleibt *Dunkel*. Größengrenze der Exe steigt auf 7 MB, `tomate.toml` ersetzt `pipboy.toml` in SPEC 7.3. Werte kommen aus dem Prototyp.
 
 ## Not yet specified
 
 - Derzeit nichts: Was noch offen ist, steht in den offenen Tickets.
+- Optionale Tickets ([Beispiel-Theme Terminal](tickets/10-beispiel-theme-terminal.md), [Beispiel-Theme Natur](tickets/11-beispiel-theme-natur.md), [Pip-Boy-Theme](tickets/13-pipboy-theme.md)) blockieren das Nachziehen der SPEC nicht; ein Ja wird nachträglich eingearbeitet.
 
 ## Out of scope
 

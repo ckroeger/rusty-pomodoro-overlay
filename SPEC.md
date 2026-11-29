@@ -1,6 +1,6 @@
 # SPEC: Rusty Pomodoro Overlay v1
 
-Stand: 2026-11-26 · Status: **Entwurf zur Durchsicht**
+Stand: 2026-11-27 · Status: **freigegeben**, mit Nachträgen aus der Umsetzung (5.1, 5.2)
 
 Diese Spec beschreibt v1 so, dass ein Agent oder ein Mensch sie **ohne Rückfragen** bauen kann. Begriffe in *Kursiv* stehen in [GLOSSARY.md](GLOSSARY.md) und werden genau so verwendet. Wie es zu den Entscheidungen kam, steht in der [Wayfinder-Karte](docs/wayfinder/pomodoro-overlay-spec/map.md), warum die GUI-Technik gewählt wurde, im [ADR 0001](docs/adr/0001-eframe-egui-mit-glow.md).
 
@@ -59,7 +59,7 @@ Hinweise:
 - Kein Crate darf `NvOptimusEnablement`/`AmdPowerXpressRequestHighPerformance` exportieren oder `nvapi`/`nvcuda`/`opencl` statisch einbinden.
 - Verboten in v1: `rodio`, `notify`, `windows` (windows-rs), Logging-Crates, `serde` für die Einstellungsdatei (gelesen wird mit `toml_edit`).
 
-`windows-sys`-Features: `Win32_Foundation`, `Win32_System_Threading` (Mutex, Event), `Win32_System_Registry` (Autostart), `Win32_UI_Shell` (`SHQueryUserNotificationState`, `ShellExecuteW`, `SetWindowSubclass`), `Win32_Media_Audio` (`PlaySoundW`), `Win32_UI_WindowsAndMessaging` (Fensterstile, `SetWindowPos`, `ShowWindow`, `MessageBoxW`, `GetSystemMetricsForDpi`), `Win32_Graphics_Gdi` (`MonitorFromRect`, `GetMonitorInfoW`), `Win32_UI_HiDpi` (`GetDpiForWindow`). Fehlt beim Bauen ein Feature, wird es ergänzt.
+`windows-sys`-Features: `Win32_Foundation`, `Win32_System_Threading` (Mutex, Event), `Win32_Security` (nötig für `CreateMutexW`/`CreateEventW`), `Win32_Graphics_Dwm` (Ecken, Rahmen), `Win32_UI_Input_KeyboardAndMouse` (`GetAsyncKeyState`), `Win32_System_Registry` (Autostart), `Win32_UI_Shell` (`SHQueryUserNotificationState`, `ShellExecuteW`, `SetWindowSubclass`), `Win32_Media_Audio` (`PlaySoundW`), `Win32_UI_WindowsAndMessaging` (Fensterstile, `SetWindowPos`, `ShowWindow`, `MessageBoxW`, `GetSystemMetricsForDpi`), `Win32_Graphics_Gdi` (`MonitorFromRect`, `GetMonitorInfoW`), `Win32_UI_HiDpi` (`GetDpiForWindow`). Fehlt beim Bauen ein Feature, wird es ergänzt.
 
 ### 2.3 Eingebettete Dateien
 
@@ -83,10 +83,10 @@ Erzeugt werden sie einmalig mit `examples/klaenge_erzeugen.rs` (ohne zusätzlich
 | Schlüssel | Schrift | Herkunft |
 |---|---|---|
 | `ubuntu` | Ubuntu Light | `default_fonts` von egui, keine Zusatzdatei (Voreinstellung) |
-| `inter` | Inter Regular, `tnum` eingefroren | Inter 4.x von github.com/rsms/inter. *Inter* hat von sich aus proportionale Ziffern; ob egui das Feature `tnum` anwendet, ist nicht gesichert. Deshalb wird es einmalig fest eingebaut: `pyftfeatfreeze -f tnum -S -U Tnum Inter-Regular.ttf assets/Inter-Regular-tnum.ttf` (Paket `opentype-feature-freezer`). |
-| `jetbrains_mono` | JetBrains Mono Regular | 2.x von github.com/JetBrains/JetBrainsMono, ist ohnehin gleichbreit |
+| `inter` | Inter Regular, `tnum` eingefroren | Inter 4.x (eingecheckt: 4.1, `extras/ttf/Inter-Regular.ttf`) von github.com/rsms/inter. *Inter* hat von sich aus proportionale Ziffern; ob egui das Feature `tnum` anwendet, ist nicht gesichert. Deshalb wird es einmalig fest eingebaut: `pyftfeatfreeze -f tnum -S -U Tnum Inter-Regular.ttf assets/Inter-Regular-tnum.ttf` (Paket `opentype-feature-freezer`). |
+| `jetbrains_mono` | JetBrains Mono Regular | 2.x (eingecheckt: 2.304) von github.com/JetBrains/JetBrainsMono, ist ohnehin gleichbreit |
 
-- Vor dem Einchecken prüfen, dass die Ziffern und `+` in den beiden Dateien gleich breit sind (`hmtx`).
+- Dass die Ziffern und `+` in den beiden Dateien gleich breit sind, prüft ein Test in `schriften.rs` (Vorschubbreiten über `skrifa`).
 - Eingebunden über `egui::FontDefinitions` als eigene Familien `FontFamily::Name("inter")` bzw. `("jetbrains_mono")`, jeweils mit den egui-Standardschriften als Rückfall. Das Overlay nutzt für Zeit und Phasenwort die Familie des aktiven Themes. Das Einstellungsfenster bleibt bei der egui-Standardschrift.
 - Pausen- und Startsymbol werden als Formen gezeichnet, nicht als Zeichen.
 
@@ -228,15 +228,16 @@ Bei Fehlern in den Einstellungen kommt eine zweite Zeile `⚠ Fehler in den Eins
 
 - Randlos (`with_decorations(false)`), transparent (`with_transparent(true)`, `clear_color` = `[0, 0, 0, 0]`), nicht in der Größe ziehbar (`with_resizable(false)`).
 - **Alpha pro Pixel:** Nur der Hintergrund ist durchsichtig, Ziffern, Punkte, Balken und Symbole sind immer deckend. Keine einheitliche Fenster-Deckkraft.
-- **Keine Taskleisten-Schaltfläche, nicht in Alt+Tab:** `WS_EX_TOOLWINDOW` am HWND (über `plattform`), dazu `with_taskbar(false)`.
-- **Nimmt sich nie selbst den Fokus**: nicht beim Start, nicht beim Phasenwechsel, nicht beim Einblenden. Das Fenster wird unsichtbar erzeugt (`with_visible(false)`, `with_active(false)`), im ersten `logic`-Aufruf positioniert und dann ohne Aktivierung gezeigt (`ShowWindow(SW_SHOWNOACTIVATE)` über `plattform`). Dasselbe gilt für jedes spätere Einblenden. Den Fokus bekommt das Overlay nur durch Klick, Ziehen oder Rechtsklick.
+- **Keine Taskleisten-Schaltfläche, nicht in Alt+Tab:** `WS_EX_TOOLWINDOW` am HWND (über `plattform`), dazu `with_taskbar(false)`. winit setzt den erweiterten Stil bei jeder eigenen Änderung (Immer-im-Vordergrund, Click-through, Sichtbarkeit) komplett neu und lässt `WS_EX_TOOLWINDOW` dabei weg. Deshalb fängt die Unterklasse der Fensterprozedur (dieselbe wie für `WM_ENDSESSION`, Abschnitt 10.4) `WM_STYLECHANGING` für `GWL_EXSTYLE` ab und erzwingt dort `WS_EX_TOOLWINDOW` ohne `WS_EX_APPWINDOW`.
+- **Ecken und Rahmen:** Die Ecken rundet Windows 11 (`DWMWA_WINDOW_CORNER_PREFERENCE` = `DWMWCP_ROUND`), die helle Rahmenlinie von Windows ist aus (`DWMWA_BORDER_COLOR` = `DWMWA_COLOR_NONE`). Das Overlay zeichnet seine Fläche eckig. Selbst gezeichnete runde Ecken gehen nicht: Pixel außerhalb davon erscheinen schwarz statt durchsichtig (gesehen auf NVIDIA RTX A2000 mit Intel UHD, Ursache unbekannt).
+- **Nimmt sich nie selbst den Fokus**: nicht beim Start, nicht beim Phasenwechsel, nicht beim Einblenden. Das Fenster wird unsichtbar erzeugt (`with_visible(false)`, `with_active(false)`) und im ersten `logic`-Aufruf positioniert. Zeigen tut es eframe nach dem ersten Bild selbst; wegen `with_active(false)` geschieht das ohne Aktivierung (`SW_SHOWNOACTIVATE`). Jedes spätere Ein- und Ausblenden läuft **nur** über `plattform` (`ShowWindow(SW_SHOWNOACTIVATE)` bzw. `SW_HIDE`), **nie** über `ViewportCommand::Visible`: winit zeigt ab dem zweiten Mal mit `SW_SHOW` und nimmt damit den Fokus, und sein eigener Merker käme aus dem Takt. Die App vergleicht in jedem Takt den Sollwert mit `IsWindowVisible`; so wird ein beim Start ausgeblendetes Overlay nach dem ersten Bild wieder versteckt (es kann ein Bild lang aufblitzen). Den Fokus bekommt das Overlay nur durch Klick, Ziehen oder Rechtsklick.
 - **Immer-im-Vordergrund** über `ViewportCommand::WindowLevel(AlwaysOnTop | Normal)`, auch zur Laufzeit. Voreinstellung an.
 - **Click-through** über `ViewportCommand::MousePassthrough(true/false)`, **erst zur Laufzeit** gesetzt, nie im `ViewportBuilder` (Workaround für egui #2537). Beim Start immer aus, wird nicht gespeichert. Bei aktivem Click-through wirken Mausrad und Klicks nicht.
 - **Alt+F4** auf dem Overlay wird verworfen: Kommt `close_requested` ohne gesetztes `beenden`-Flag, sendet die App `ViewportCommand::CancelClose`.
 
 ### 5.2 Elemente und Aufbau
 
-Grundgröße bei 100 %: **180 × 90 logische Pixel** (*Richtwert*), Ecken mit 10 px Radius (*Richtwert*). Von oben nach unten:
+Grundgröße bei 100 %: **180 × 90 logische Pixel** (*Richtwert*). Die Ecken rundet Windows (Abschnitt 5.1, 8 px bei 96 dpi, mit der Anzeigeskalierung, aber nicht mit der Skalierung des Overlays); der Balken hält 10 px Abstand zu den Seiten. Von oben nach unten:
 
 1. **Zeit**, groß und mittig, etwa 40 px Schrifthöhe (*Richtwert*). Links davon bei *angehalten* das Pausensymbol (zwei senkrechte Balken), bei *bereit* das Startsymbol (Dreieck nach rechts), in der Farbe der Zeit.
 2. **Phasenwort** darunter, etwa 13 px (*Richtwert*), in der *Akzentfarbe*: „Fokus“, „Pause“, „Lange Pause“.
@@ -267,7 +268,7 @@ Der Zustand hat kein eigenes Element. Das Layout ist fest.
 ### 5.5 Größe
 
 - Skalierung **50 % bis 300 %**, Voreinstellung 100 %, nur über **`Strg`+Mausrad**: **10 % pro Rastung**, proportional (inklusive Schrift, gleiches Seitenverhältnis), um die **Mitte** des Overlays herum. Kein Regler, keine Ziehränder.
-- Umsetzung: `ctx.set_zoom_factor(skalierung)` und neue Fenstergröße = Grundgröße × Skalierung × DPI-Faktor. Danach wird das Overlay in den Arbeitsbereich geschoben (Abschnitt 5.6).
+- Umsetzung: `overlay::zeichnen` bekommt den Faktor und skaliert Maße und Schriftgrößen selbst; neue Fenstergröße = Grundgröße × Skalierung × DPI-Faktor. Kein `ctx.set_zoom_factor`: Der Zoom gilt in egui für alle Viewports und träfe auch das Einstellungsfenster. Die Abstände des Balkens zu den Ecken skalieren nicht mit, weil Windows die Ecken rundet. Danach wird das Overlay in den Arbeitsbereich geschoben (Abschnitt 5.6).
 - Die Windows-Anzeigeskalierung (DPI) wird beachtet (Per-Monitor-DPI wie in winit).
 - Die Skalierung wird gespeichert (verzögert, Abschnitt 8.3).
 
@@ -532,7 +533,7 @@ Fokusphase 1 ist *bereit*. Ein Autostart verhält sich wie jeder andere Start.
 
 ### 10.2 Zweiter Start
 
-Ein `cargo run` neben einer installierten Instanz zählt ebenso als zweiter Start. Die laufende Instanz fragt das Event im Sekundentakt mit `WaitForSingleObject(event, 0)` ab. Ist es gesetzt: Overlay einblenden (ohne Fokus, *Overlay anzeigen* = an, gespeichert) und einmal aufblinken lassen (wie 6.2 Punkt 2, in der aktuellen Akzentfarbe, auch wenn *Signal im Overlay* aus ist). Kein Ton, kein *Hinweis*.
+Ein `cargo run` neben einer installierten Instanz zählt ebenso als zweiter Start. Die laufende Instanz fragt das Event im Sekundentakt mit `WaitForSingleObject(event, 0)` ab. Ist es gesetzt: Overlay einblenden (ohne Fokus, *Overlay anzeigen* = an, gespeichert), über alle normalen Fenster holen (`SetWindowPos` mit `HWND_TOPMOST` und, ohne *Immer im Vordergrund*, gleich danach `HWND_NOTOPMOST`, beides mit `SWP_NOACTIVATE`) und einmal aufblinken lassen (wie 6.2 Punkt 2, in der aktuellen Akzentfarbe, auch wenn *Signal im Overlay* aus ist). Kein Ton, kein *Hinweis*.
 
 ### 10.3 Autostart
 
@@ -563,8 +564,10 @@ src/
 ├── menue.rs              rein
 ├── theme.rs              rein
 ├── einstellungsdatei.rs  Ein- und Ausgabe
+├── themeordner.rs        Ein- und Ausgabe: Theme-Ordner im Sekundentakt lesen
 ├── grafik.rs             Bild dekodieren, Tray-Icon rastern
 ├── tray.rs               Adapter für tray-icon/muda
+├── schriften.rs          eingebettete Schriften, FontDefinitions
 ├── plattform.rs          windows-sys, freie Funktionen
 ├── overlay.rs            egui: zeichnet Anzeige, übersetzt Eingaben
 └── einstellungsfenster.rs egui: zweiter Viewport
@@ -652,7 +655,7 @@ Kein Dateisystem-Trait. Datei-Tests laufen gegen ein temporäres Verzeichnis (`s
 
 ### 11.7 `plattform`, `grafik`, `tray`
 
-Freie Funktionen ohne Trait: Mutex/Event, Autostart (Registry), `stoeren_erlaubt()`, `klang_abspielen(&'static [u8])`, Fensterstile, `zeigen_ohne_fokus`, `fenster_rechteck`/`fenster_setzen`, Arbeitsbereich, Subclass für `WM_ENDSESSION`, `oeffnen(pfad)`, `MessageBoxW`. `grafik`: `theme_setzen(&Theme, max_flaeche_px)`, `hintergrund(ctx) -> Option<TextureHandle>`, `tray_icon(phase, gedimmt, &Theme, groesse) -> Icon` mit Zwischenspeicher.
+Freie Funktionen ohne Trait: Mutex/Event, Autostart (Registry), `stoeren_erlaubt()`, `klang_abspielen(&'static [u8])`, Fensterstile, `zeigen_ohne_fokus`, `fenster_rechteck`/`fenster_setzen`, Arbeitsbereich, Subclass für `WM_ENDSESSION`, `oeffnen(pfad)`, `MessageBoxW`. `grafik`: `Hintergrund` (`setzen(ctx, bild, flaeche, neu_laden)`, `abholen(ctx)`, `textur()`, `fehlgeschlagen()`) und `Trayzeichner::icon(tray_zeichen, farbe, groesse) -> RGBA` mit Zwischenspeicher der Maske. Die Farbe kommt fertig gedimmt aus `Anzeige.akzent`; das `Icon` baut die Schale. `tray`: `Tray` überträgt das `Menuemodell` (neu aufgebaut nur bei geänderter Aktionsfolge, sonst angeglichen), setzt Tooltip und Icon und liefert die angeklickten `Aktion`en.
 
 ---
 
@@ -661,7 +664,7 @@ Freie Funktionen ohne Trait: Mutex/Event, Autostart (Registry), `stoeren_erlaubt
 Gehört zu v1. Das README erklärt:
 - Bauen und Installieren (`cargo install --path .`), Starten, Beenden über das Menü.
 - Ort der Einstellungsdatei und des Theme-Ordners, das Beispiel-Theme aus 7.3.
-- **iGPU bevorzugen:** Auf Laptops mit zwei Grafikkarten braucht die App auf der iGPU deutlich weniger RAM (gemessen ~94 MB statt ~168 MB). Weg: Einstellungen → System → Anzeige → Grafik → `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe` hinzufügen → *Energiesparmodus*. Prüfen über die Zeile *Grafik* im Einstellungsfenster. Die App greift dafür nicht selbst ein. Der Eintrag hängt am Exe-Pfad, `cargo run` braucht einen eigenen.
+- **iGPU bevorzugen:** Auf Laptops mit zwei Grafikkarten ist das **nötig für die Durchsicht**: Auf der dGPU (gemessen: NVIDIA RTX A2000 mit Optimus, OpenGL) geht das Alpha pro Pixel verloren, der Hintergrund wird deckend. Das gilt auch für den Spike und ist eine Grenze von OpenGL auf Hybrid-GPUs (egui #4451), kein Fehler der App. Außerdem braucht die App auf der iGPU deutlich weniger RAM (gemessen ~94 MB statt ~168 MB). Weg: Einstellungen → System → Anzeige → Grafik → `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe` hinzufügen → *Energiesparmodus*. Prüfen über die Zeile *Grafik* im Einstellungsfenster. Die App greift dafür nicht selbst ein. Der Eintrag hängt am Exe-Pfad, `cargo run` braucht einen eigenen.
 - **Autostart** zeigt auf die Exe, aus der er eingeschaltet wurde. Also in der installierten Version einschalten, nicht aus `cargo run` heraus.
 - Grenzen: *Bitte nicht stören* von Windows 11 wird nicht erkannt, nur Vollbild und Präsentation.
 
@@ -692,7 +695,9 @@ Weitere:
 - `menue`: Ausgrau-Regeln, Primäraktion-Text, Häkchen, Fehlerzeile mit `(+n weitere)`, Theme-Untermenü (Reihenfolge, reserviert, Fehlerzusätze).
 - `theme::lesen`: Erben von *Dunkel*, ungültige und unbekannte Felder (auch `schrift = "comic_sans"` → `ubuntu`), Farbformate, Syntaxfehler mit Zeile.
 - `einstellungsdatei`: `lesen` mit jedem Fehlerfall aus 8.2; im temporären Verzeichnis: Anlegen der Vorlage, Kommentare bleiben beim Schreiben erhalten, atomares Schreiben, verzögertes Schreiben nach 1 s, kein Schreiben bei Syntaxfehler, Hand-Änderung wird erkannt, eigene Schreibvorgänge nicht.
-- `grafik`: Verkleinern auf die Zielfläche (nie vergrößern), Rückfall auf den Kreis bei U+F0000, leerem Feld und ZWJ-Folge.
+- `grafik`: Verkleinern auf die Zielfläche (nie vergrößern), Rückfall auf den Kreis bei U+F0000, leerem Feld und ZWJ-Folge (mit den Systemschriften), einige Pixel von Kreis und Zeichen.
+- `schriften`: Ziffern und `+` gleich breit in Inter und JetBrains Mono.
+- `tests/zeilenenden.rs`: keine Textdatei im Repo hat in der Arbeitskopie CRLF (`git ls-files --eol`).
 
 ### 13.2 Manuelle Prüfliste
 
@@ -700,7 +705,7 @@ Vor dem Abschluss von v1 einmal auf echter Hardware (Windows 11, möglichst Hybr
 
 **Overlay**
 - [ ] Erster Start: Overlay unten rechts im Arbeitsbereich, Fokusphase 1 *bereit*, gedimmt `25:00` mit Startsymbol.
-- [ ] Hintergrund durchsichtig, Ziffern deckend, auf iGPU und dGPU.
+- [ ] Hintergrund durchsichtig, Ziffern deckend, auf der iGPU. Auf der dGPU eines Hybrid-Laptops ist er deckend (bekannte Grenze, Abschnitt 12).
 - [ ] Kein Taskleisten-Eintrag, nicht in Alt+Tab, nimmt beim Start keinen Fokus (Tippen in einem Editor geht weiter).
 - [ ] Linksklick startet, hält an, setzt fort. Leertaste ebenso (nach einem Klick ins Overlay).
 - [ ] Ziehen verschiebt ohne Primäraktion. Halb über den Rand gezogen, rutscht es zurück.
@@ -746,7 +751,7 @@ Vor dem Abschluss von v1 einmal auf echter Hardware (Windows 11, möglichst Hybr
 - [ ] Zeile *Grafik* zeigt den Renderer.
 
 **Plattform**
-- [ ] Zweiter Start: keine zweite Instanz, laufendes Overlay erscheint und blinkt.
+- [ ] Zweiter Start: keine zweite Instanz, laufendes Overlay erscheint vor verdeckenden Fenstern (auch ohne *Immer im Vordergrund*), ohne Fokus, und blinkt.
 - [ ] *Mit Windows starten*: Eintrag im Task-Manager unter *Autostart-Apps*, nach Abmelden/Anmelden läuft die App.
 - [ ] Overlay verschieben und sofort abmelden: Position ist gespeichert.
 - [ ] Erzwungener Panic (Testbuild): `absturz.txt` und MessageBox.

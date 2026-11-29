@@ -564,8 +564,10 @@ src/
 ├── menue.rs              rein
 ├── theme.rs              rein
 ├── einstellungsdatei.rs  Ein- und Ausgabe
+├── themeordner.rs        Ein- und Ausgabe: Theme-Ordner im Sekundentakt lesen
 ├── grafik.rs             Bild dekodieren, Tray-Icon rastern
 ├── tray.rs               Adapter für tray-icon/muda
+├── schriften.rs          eingebettete Schriften, FontDefinitions
 ├── plattform.rs          windows-sys, freie Funktionen
 ├── overlay.rs            egui: zeichnet Anzeige, übersetzt Eingaben
 └── einstellungsfenster.rs egui: zweiter Viewport

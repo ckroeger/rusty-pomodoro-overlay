@@ -1,0 +1,30 @@
+# Beispiel-Theme „Tomate“ – Rusty Pomodoro Overlay
+# Diese Datei ist ein gewöhnliches eigenes Theme: Du kannst sie hier oder im
+# Einstellungsfenster (Aussehen) ändern. Fehlt ein Feld, gilt der Wert aus „Dunkel“.
+# Farben als "#RRGGBB"; nur beim Hintergrund zählt "#RRGGBBAA" (AA = Deckkraft).
+
+# Name im Menü Theme ▸
+name = "Tomate"
+
+# Schrift für Zeit und Phasenwort: "ubuntu", "inter" oder "jetbrains_mono"
+schrift = "jetbrains_mono"
+
+# Akzentfarben je Phase (Phasenwort, Balken, Ring, Aufblinken, Tray-Icon)
+fokus = "#F2553A"        # tomatenrot
+kurze_pause = "#8BD45B"  # blattgrün
+lange_pause = "#E8C547"  # sonnengelb
+
+# Fläche des Overlays: dunkles Blattgrün, 85 % deckend (gilt auch für das Bild)
+hintergrund = "#13221AD9"
+
+# Zeit, volle Zyklus-Punkte, Symbole
+vordergrund = "#EAF5E4"
+
+# leere Zyklus-Punkte, Spur des Balkens
+gedaempft = "#3F5A47"
+
+# Hintergrundbild (JPG oder PNG) neben dieser Datei: Ranken mit Blättern
+bild = "tomate.png"
+
+# Ein Zeichen im Tray statt des Kreises, einfarbig in der Akzentfarbe
+tray_zeichen = "🍅"

@@ -3,7 +3,7 @@ title: SPEC für alle Versionen dieser Karte nachziehen
 labels: [wayfinder:task]
 status: open
 assignee:
-blocked_by: [01, 02, 03, 05, 07]
+blocked_by: [01, 02, 03, 05, 07, 08]
 ---
 
 # SPEC für alle Versionen dieser Karte nachziehen

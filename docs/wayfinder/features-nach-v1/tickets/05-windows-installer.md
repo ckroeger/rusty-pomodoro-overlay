@@ -16,3 +16,4 @@ Wie sieht der Windows-Installer für v1.3.0 aus? Welche Technik (nach dem Vergle
 
 - In v1 war die Verteilung ausdrücklich nur `cargo build` / `cargo install` ([SPEC.md](../../../../SPEC.md), Out of scope der [ersten Karte](../../pomodoro-overlay-spec/map.md)).
 - Autostart über `HKCU\…\Run`, zeigt auf die Exe, aus der er eingeschaltet wurde.
+- Aus [Build-Pipeline](03-build-pipeline.md): Release-Drafts mit Exe, SBOM und `SHA256SUMS.txt` entstehen per Tag auf GitHub Actions (`windows-latest`). `Cargo.toml` auf `main` trägt `0.0.0-dev`, `cargo install` vom Repo meldet also diese Version.

@@ -40,10 +40,11 @@ Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent
 - [Was ändert sich mit tray-icon 0.27 / muda 0.22?](tickets/02-tray-icon-muda-update.md): Eine Codezeile (`MenuEvent::set_event_handler` erwartet den Closure in `Arc::new`), sonst gleiche API, gleiche doppelte Crates, Exe 2 KB kleiner, Rust ab 1.92. Behebt einen dauerhaft laufenden 15-ms-Timer nach dem Überfahren des Tray-Icons. Keine eigene Entscheidung nötig; am echten Tray noch zu prüfen.
 - [Theme-Werte per Schieberegler](tickets/01-theme-schieberegler.md): Vollständiger Theme-Editor im Einstellungsfenster (Farben, Deckkraft-Regler, Schrift, Bild, Tray-Zeichen, Name). Eingebaute Themes gesperrt, „Als eigenes Theme kopieren“ mit Namensabfrage und eindeutigem Namen. Schreiben mit `toml_edit` nach 1 s Ruhe. Bild wird in den Theme-Ordner kopiert. Kein Löschen, keine einheitliche Deckkraft.
 - [Techniken für einen Windows-Installer](tickets/04-installer-techniken.md): Empfehlung Inno Setup (pro Benutzer ohne Admin, entfernt den `Run`-Wert beim Deinstallieren, `AppMutex` erkennt die laufende Instanz, auf `windows-latest` vorinstalliert). MSI braucht dafür eine Custom Action, MSIX bricht den `Run`-Autostart. Signieren vorerst nicht (Artifact Signing nur USA/Kanada für Einzelpersonen); ohne Warnung und kostenlos ginge nur der Microsoft Store mit MSIX.
+- [Build-Pipeline](tickets/03-build-pipeline.md): GitHub Actions auf `windows-latest` bei Push, PR, Handstart und Tag. Prüft fmt, clippy (`-D warnings`), Tests, Release-Build, Größe, doppelte Crates, `cargo audit` (bricht nur beim Tag ab). Das Tag ist die einzige Quelle der Version (`main` trägt `0.0.0-dev`), ergibt ein Release-Draft mit Exe, CycloneDX-SBOM und Prüfsummen.
 
 ## Not yet specified
 
-- **Ablauf für Releases:** Version in `Cargo.toml` setzen, taggen, ggf. Release auf GitHub. Hängt davon ab, was die [Build-Pipeline](tickets/03-build-pipeline.md) übernimmt.
+- Derzeit nichts: Was noch offen ist, steht in den offenen Tickets.
 
 ## Out of scope
 

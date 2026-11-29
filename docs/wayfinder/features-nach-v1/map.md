@@ -8,7 +8,7 @@ status: open
 
 ## Destination
 
-Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent oder du sie **ohne Rückfragen** bauen kann. Reihenfolge und Nummern stehen fest; Tutorial-Seite und App-Icon bekommen ihre Nummer in ihren Tickets:
+Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent oder du sie **ohne Rückfragen** bauen kann. Reihenfolge und Nummern stehen fest; das App-Icon bekommt seine Nummer in seinem Ticket:
 
 | Version | Inhalt |
 |---|---|
@@ -17,7 +17,8 @@ Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent
 | v1.2.0 | Beispiel-Theme *Tomate* |
 | v1.3.0 | Build-Pipeline (Test, Build) |
 | v1.4.0 | Windows-Installer |
-| offen | GitHub Page mit Theme-Tutorial (Englisch, Deutsch), App-Icon |
+| v1.5.0 | GitHub Page mit Theme-Tutorial (Englisch, Deutsch) |
+| offen | App-Icon |
 
 `SPEC.md` bleibt ein **lebendes Dokument**: Sie beschreibt immer den aktuellen Stand, Änderungen werden in die passenden Abschnitte eingearbeitet, am Anfang steht eine kurze Liste, welche Version was geändert hat. Pipeline und Installer bekommen einen Abschnitt „Build und Auslieferung“.
 
@@ -44,6 +45,7 @@ Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent
 - [Build-Pipeline](tickets/03-build-pipeline.md): GitHub Actions auf `windows-latest` bei Push, PR, Handstart und Tag. Prüft fmt, clippy (`-D warnings`), Tests, Release-Build, Größe, doppelte Crates, `cargo audit` (bricht nur beim Tag ab). Das Tag ist die einzige Quelle der Version (`main` trägt `0.0.0-dev`), ergibt ein Release-Draft mit Exe, CycloneDX-SBOM und Prüfsummen.
 - [Windows-Installer](tickets/05-windows-installer.md): Inno Setup pro Benutzer ohne Admin nach `%LOCALAPPDATA%\Programs\`, Kästchen „Mit Windows starten“ (aus) und „starten“ (an), nur Startmenü-Verknüpfung. `AppMutex` wartet auf das Beenden, Deinstallieren entfernt immer den `Run`-Wert, der Datenordner bleibt. Feste `AppId`, Deutsch/Englisch automatisch, unsigniert. Jeder Pipeline-Lauf baut ihn, das Tag hängt `rusty-pomodoro-overlay-setup.exe` ans Release; `cargo install` bleibt.
 - [Beispiel-Theme](tickets/07-beispiel-theme.md): v1.2.0. *Tomate* als eigenes Theme (`tomate.toml` + Muster-PNG eingebettet), die App schreibt es nur, wenn sie beim Start den Theme-Ordner anlegt; aktiv bleibt *Dunkel*. Größengrenze der Exe steigt auf 7 MB, `tomate.toml` ersetzt `pipboy.toml` in SPEC 7.3. Werte kommen aus dem Prototyp.
+- [GitHub Page mit Theme-Tutorial](tickets/09-theme-tutorial-page.md): v1.5.0. Astro Starlight in `site/`, Englisch unter `/`, Deutsch unter `/de/`. Projektseite und ganze Doku (Start, Installation, Bedienung, Einstellungen, Theme-Tutorial mit *Tomate*, Referenz), README schrumpft. Screenshots von Hand, live bei `release: published`, zwei Links aus dem Einstellungsfenster, `cargo test` prüft die Schlüssel auf beiden Referenzseiten.
 
 ## Not yet specified
 
@@ -57,4 +59,5 @@ Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent
 - Frei gestaltbare Overlay-Layouts und Klänge je Theme: weiter für später gewünscht, aber nicht in den Versionen dieser Karte.
 - Einheitliche Deckkraft des ganzen Fensters (`LWA_ALPHA`): auf dem eigenen Rechner nicht nötig, macht die Ziffern schlechter lesbar. Falls später für einen Laptop mit dGPU nötig, als Einstellung, nicht als Theme-Feld ([Theme-Werte per Schieberegler](tickets/01-theme-schieberegler.md)).
 - Themes im Einstellungsfenster löschen: geht im Explorer ([Theme-Werte per Schieberegler](tickets/01-theme-schieberegler.md)).
+- Englische App (Menü, Einstellungsfenster): Die Seite erklärt die deutschen Begriffe auf Englisch; eine übersetzte App wäre ein eigenes Vorhaben ([GitHub Page mit Theme-Tutorial](tickets/09-theme-tutorial-page.md)).
 - winget und Microsoft Store: winget später gewünscht (kann auf denselben Inno-Installer zeigen), Signieren vorerst nicht ([Windows-Installer](tickets/05-windows-installer.md)).

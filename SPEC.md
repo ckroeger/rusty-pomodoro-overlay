@@ -697,6 +697,7 @@ Weitere:
 - `einstellungsdatei`: `lesen` mit jedem Fehlerfall aus 8.2; im temporären Verzeichnis: Anlegen der Vorlage, Kommentare bleiben beim Schreiben erhalten, atomares Schreiben, verzögertes Schreiben nach 1 s, kein Schreiben bei Syntaxfehler, Hand-Änderung wird erkannt, eigene Schreibvorgänge nicht.
 - `grafik`: Verkleinern auf die Zielfläche (nie vergrößern), Rückfall auf den Kreis bei U+F0000, leerem Feld und ZWJ-Folge (mit den Systemschriften), einige Pixel von Kreis und Zeichen.
 - `schriften`: Ziffern und `+` gleich breit in Inter und JetBrains Mono.
+- `tests/zeilenenden.rs`: keine Textdatei im Repo hat in der Arbeitskopie CRLF (`git ls-files --eol`).
 
 ### 13.2 Manuelle Prüfliste
 

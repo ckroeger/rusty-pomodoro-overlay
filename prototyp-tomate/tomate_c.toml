@@ -1,0 +1,11 @@
+# PROTOTYP Entwurf C „Beet“
+name = "Tomate C (Beet)"
+schrift = "jetbrains_mono"
+bild = "tomate_c.png"
+tray_zeichen = "🍅"
+fokus = "#F2553A"
+kurze_pause = "#8BD45B"
+lange_pause = "#E8C547"
+hintergrund = "#13221AD9"
+vordergrund = "#EAF5E4"
+gedaempft = "#3F5A47"

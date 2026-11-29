@@ -1,0 +1,11 @@
+# PROTOTYP Entwurf A „Sauce“
+name = "Tomate A (Sauce)"
+schrift = "inter"
+bild = "tomate_a.png"
+tray_zeichen = "🍅"
+fokus = "#FF5A3C"
+kurze_pause = "#6DBE45"
+lange_pause = "#F2B33D"
+hintergrund = "#2A1613E0"
+vordergrund = "#FFF1E6"
+gedaempft = "#6B4A42"

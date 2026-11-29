@@ -1,0 +1,11 @@
+# PROTOTYP Entwurf B „Küchentuch“
+name = "Tomate B (Küchentuch)"
+schrift = "ubuntu"
+bild = "tomate_b.png"
+tray_zeichen = "🍅"
+fokus = "#D7322A"
+kurze_pause = "#3E8E2F"
+lange_pause = "#2F6FA8"
+hintergrund = "#FBF3E8E6"
+vordergrund = "#3A1F1A"
+gedaempft = "#D8BFB4"

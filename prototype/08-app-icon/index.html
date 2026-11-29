@@ -1,0 +1,312 @@
+<!doctype html>
+<!--
+  PROTOTYP, Wegwerf-Code (Ticket 08 App-Icon, Karte "Features nach v1").
+  Vier deutlich verschiedene Motive fürs App-Icon, umschaltbar per ?variant=A..D,
+  Pfeiltasten oder die Leiste unten. Jede Variante wird in allen .ico-Größen und in
+  nachgebauten Windows-Umgebungen gezeigt. Start: Datei doppelklicken.
+  Kleine Größen rastert der Browser direkt aus dem SVG, wie es auch eine .ico-Erzeugung täte.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App-Icon Prototyp</title>
+<style>
+  :root { --bg:#f3f3f3; --fg:#202020; --card:#fff; --muted:#666; }
+  body.dark { --bg:#1b1b1b; --fg:#eee; --card:#262626; --muted:#aaa; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--fg); padding:16px 16px 96px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  h2 { font-size:14px; margin:0 0 10px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .desc { color:var(--muted); max-width:70ch; margin:0 0 16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px; }
+  .card { background:var(--card); border-radius:8px; padding:14px; box-shadow:0 1px 3px #0002; }
+  .sizes { display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap; }
+  .sizes figure { margin:0; text-align:center; font-size:11px; color:var(--muted); }
+  .sizes img { display:block; margin:0 auto 4px; }
+  .pix img { image-rendering:pixelated; }
+  /* Taskleiste Win11 */
+  .taskbar { height:48px; border-radius:6px; display:flex; align-items:center; justify-content:center; gap:4px; padding:0 8px; margin-bottom:8px; position:relative; }
+  .taskbar.d { background:#202020e8; } .taskbar.l { background:#eeeeeef0; border:1px solid #ddd; }
+  .tb-btn { width:40px; height:40px; border-radius:4px; display:grid; place-items:center; position:relative; }
+  .tb-btn.active.d { background:#ffffff14; } .tb-btn.active.l { background:#0000000d; }
+  .tb-btn.active::after { content:""; position:absolute; bottom:2px; width:16px; height:3px; border-radius:2px; background:#4cc2ff; }
+  .tb-tray { position:absolute; right:8px; display:flex; gap:6px; align-items:center; font-size:11px; }
+  .taskbar.d .tb-tray { color:#fff; } .taskbar.l .tb-tray { color:#000; }
+  .dummy { width:24px; height:24px; border-radius:5px; }
+  /* Alt+Tab */
+  .alttab { background:#2b2b2bee; border-radius:8px; padding:12px; display:flex; gap:10px; }
+  .at-item { width:150px; border-radius:6px; padding:6px; color:#fff; font-size:12px; }
+  .at-item.sel { outline:3px solid #fff; }
+  .at-head { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
+  .at-thumb { height:70px; border-radius:4px; background:#444; display:grid; place-items:center; }
+  .mini-overlay { background:#1e1e1ed9; color:#f0f0f0; border-radius:6px; padding:4px 10px; font:600 20px "Segoe UI"; text-align:center; }
+  .mini-overlay small { display:block; font-size:9px; color:#e5534b; }
+  /* Explorer */
+  .explorer { background:#fff; color:#000; border-radius:6px; padding:10px; display:flex; gap:18px; align-items:flex-start; }
+  body.dark .explorer { background:#191919; color:#fff; }
+  .ex-big { width:96px; text-align:center; font-size:12px; }
+  .ex-big img { display:block; margin:0 auto 4px; }
+  .ex-list div { display:flex; gap:6px; align-items:center; font-size:12px; height:22px; }
+  /* Startmenü */
+  .start { background:#2c2c2cf2; color:#fff; border-radius:8px; padding:14px; display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+  .start.light { background:#f2f2f2; color:#000; }
+  .st { text-align:center; font-size:11px; }
+  .st img, .st .dummy32 { display:block; margin:0 auto 4px; }
+  .dummy32 { width:32px; height:32px; border-radius:6px; }
+  /* Fenstertitel */
+  .win { border:1px solid #8884; border-radius:8px; overflow:hidden; background:#fff; color:#000; }
+  .win .title { height:32px; display:flex; align-items:center; gap:8px; padding:0 10px; font-size:12px; background:#f3f3f3; }
+  .win .body { height:60px; padding:10px; font-size:12px; color:#555; }
+  /* Browser-Tab */
+  .browser { background:#dfe3e8; border-radius:8px 8px 0 0; padding:6px 6px 0; display:flex; gap:4px; }
+  .tab { background:#fff; border-radius:8px 8px 0 0; padding:7px 12px; display:flex; gap:8px; align-items:center; font-size:12px; color:#000; }
+  .tab.inactive { background:transparent; }
+  .tray-cmp { display:flex; gap:24px; align-items:center; }
+  .tray-cmp canvas { image-rendering:pixelated; }
+  /* Umschaltleiste: nicht Teil des Designs */
+  #switcher { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); background:#111; color:#fff; border-radius:999px; display:flex; align-items:center; gap:4px; padding:6px; box-shadow:0 4px 16px #0006; font-size:13px; z-index:9; }
+  #switcher button { background:#333; color:#fff; border:0; border-radius:999px; width:34px; height:34px; font-size:16px; cursor:pointer; }
+  #switcher span { min-width:220px; text-align:center; }
+  #switcher label { margin-left:8px; padding-right:8px; font-size:12px; cursor:pointer; }
+  @media (max-width:600px) { #switcher span { min-width:120px; font-size:12px; } }
+</style>
+</head>
+<body>
+<h1 id="vtitle"></h1>
+<p class="desc" id="vdesc"></p>
+
+<div class="grid">
+  <div class="card" style="grid-column:1/-1">
+    <h2>Größen der .ico (16, 20, 24, 32, 40, 48, 64, 256 px)</h2>
+    <div class="sizes" id="sizes"></div>
+    <h2 style="margin-top:14px">Klein vergrößert (Pixel sichtbar: so schlecht oder gut wird es)</h2>
+    <div class="sizes pix" id="pix"></div>
+  </div>
+
+  <div class="card">
+    <h2>Taskleiste dunkel / hell (24 px)</h2>
+    <div class="taskbar d" id="tbd"></div>
+    <div class="taskbar l" id="tbl"></div>
+  </div>
+
+  <div class="card">
+    <h2>Neben dem Tray-Kreis (Laufzeit, 16 / 24 px)</h2>
+    <div class="tray-cmp" id="traycmp"></div>
+    <p class="desc" style="margin:8px 0 0">Links das App-Icon, rechts das heutige Tray-Icon (Kreis in der Akzentfarbe von <i>Dunkel</i>: Fokus, kurze Pause, lange Pause).</p>
+  </div>
+
+  <div class="card">
+    <h2>Alt+Tab (16 px im Kopf)</h2>
+    <div class="alttab" id="alttab"></div>
+  </div>
+
+  <div class="card">
+    <h2>Explorer: große Symbole (48) und Details (16)</h2>
+    <div class="explorer" id="explorer"></div>
+  </div>
+
+  <div class="card">
+    <h2>Startmenü dunkel / hell (32 px)</h2>
+    <div class="start" id="startd"></div>
+    <div class="start light" id="startl" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Einstellungsfenster (Fenstersymbol 16 px) und Installer</h2>
+    <div class="win"><div class="title" id="wintitle"></div><div class="body">Theme-Editor … (Fenstersymbol oben links, gleiches Bild wie die Exe)</div></div>
+    <div class="win" style="margin-top:8px"><div class="title" id="setuptitle"></div><div class="body" id="setupbody" style="display:flex;gap:12px;align-items:center"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>GitHub Page: Favicon (16) und Logo (64)</h2>
+    <div class="browser" id="browser"></div>
+    <div style="background:#fff;color:#000;padding:12px;display:flex;gap:12px;align-items:center;border-radius:0 0 8px 8px" id="sitehead"></div>
+  </div>
+</div>
+
+<div id="switcher">
+  <button id="prev" title="Vorige (←)">‹</button>
+  <span id="vlabel"></span>
+  <button id="next" title="Nächste (→)">›</button>
+  <label><input type="checkbox" id="dark"> dunkle Seite</label>
+</div>
+
+<script>
+// ---------- Motive (viewBox 256) ----------
+const RED = "#E5534B", GREEN = "#4CAF50", BLUE = "#42A5F5", DARK = "#1E1E1E";
+
+function arc(cx, cy, r, a0, a1) { // Grad, 0 = oben, im Uhrzeigersinn
+  const p = a => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function gear(cx, cy, rOut, rIn, teeth) {
+  let d = "";
+  const step = 360 / teeth;
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step;
+    const pts = [[a - step * .5, rIn], [a - step * .22, rIn], [a - step * .16, rOut], [a + step * .16, rOut], [a + step * .22, rIn]];
+    for (const [ang, r] of pts) {
+      const x = cx + r * Math.sin(ang * Math.PI / 180), y = cy - r * Math.cos(ang * Math.PI / 180);
+      d += (d ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2);
+    }
+  }
+  return d + "Z";
+}
+
+const VARIANTS = {
+  A: {
+    name: "Phasenring",
+    desc: "Lehnt sich an den Tray-Kreis an: gefüllter Kreis in der Fokusfarbe, darin ein heller Fortschrittsring wie der Balken im Overlay (drei Viertel verstrichen). Wer das Tray-Icon kennt, erkennt die App. Ohne Text, überlebt 16 px.",
+    svg: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+      <circle cx="128" cy="128" r="122" fill="${RED}"/>
+      <circle cx="128" cy="128" r="78" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="30"/>
+      <path d="${arc(128, 128, 78, 0, 270)}" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"/>
+    </svg>`
+  },
+  B: {
+    name: "Tomate",
+    desc: "Der Namensgeber der Methode: rote Tomate mit grünem Kelch, leichter Glanz. Passt zum Beispiel-Theme Tomate und als Logo auf der GitHub Page. Unabhängig vom Tray-Kreis, eigenes Motiv.",
+    svg: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+      <defs><radialGradient id="tg" cx=".38" cy=".38" r=".75">
+        <stop offset="0" stop-color="#FF7A6B"/><stop offset=".55" stop-color="${RED}"/><stop offset="1" stop-color="#B8322B"/></radialGradient></defs>
+      <path d="M128 52 C 205 52 246 98 246 152 C 246 210 196 246 128 246 C 60 246 10 210 10 152 C 10 98 51 52 128 52 Z" fill="url(#tg)"/>
+      <ellipse cx="84" cy="112" rx="26" ry="15" fill="#fff" fill-opacity=".35" transform="rotate(-30 84 112)"/>
+      <path d="M128 62 L 98 40 L 116 70 L 64 66 L 108 84 L 82 108 L 128 88 L 174 108 L 148 84 L 192 66 L 140 70 L 158 40 Z" fill="${GREEN}" stroke="#2E7D32" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M128 72 C 128 48 134 26 148 12" fill="none" stroke="#2E7D32" stroke-width="14" stroke-linecap="round"/>
+    </svg>`
+  },
+  C: {
+    name: "Overlay-Miniatur",
+    desc: "Zeigt, was die App ist: das Overlay im Kleinen, dunkle Fläche mit Restzeit „25“, rotem Balken und Zyklus-Punkten. Bei 48 px und größer sehr klar, bei 16 px wird es zu einem dunklen Kästchen mit Strich.",
+    svg: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+      <rect x="8" y="36" width="240" height="184" rx="34" fill="${DARK}"/>
+      <text x="128" y="148" text-anchor="middle" font-family="Segoe UI, Ubuntu, sans-serif" font-weight="700" font-size="112" fill="#F0F0F0">25</text>
+      <rect x="40" y="168" width="176" height="16" rx="8" fill="#5A5A5A"/>
+      <rect x="40" y="168" width="120" height="16" rx="8" fill="${RED}"/>
+      <circle cx="98" cy="202" r="7" fill="#F0F0F0"/><circle cx="120" cy="202" r="7" fill="none" stroke="${RED}" stroke-width="4"/>
+      <circle cx="142" cy="202" r="7" fill="#5A5A5A"/><circle cx="164" cy="202" r="7" fill="#5A5A5A"/>
+    </svg>`
+  },
+  D: {
+    name: "Rost-Zahnrad mit Uhr",
+    desc: "Spielt mit „Rusty“: rostfarbenes Zahnrad (allgemein, nicht das Rust-Logo), innen ein Zifferblatt mit roter Fokus-Torte und Zeiger. Technischer Charakter, eigenes Motiv, bei 16 px noch als Zahnrad lesbar.",
+    svg: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+      <path d="${gear(128, 128, 124, 100, 10)}" fill="#B7410E"/>
+      <circle cx="128" cy="128" r="82" fill="#F4EDE6"/>
+      <path d="M128 128 L128 56 ${arc(128, 128, 72, 0, 150).replace(/^M[^A]+/, "")} Z" fill="${RED}"/>
+      <line x1="128" y1="128" x2="${(128 + 64 * Math.sin(150 * Math.PI / 180)).toFixed(1)}" y2="${(128 - 64 * Math.cos(150 * Math.PI / 180)).toFixed(1)}" stroke="${DARK}" stroke-width="12" stroke-linecap="round"/>
+      <circle cx="128" cy="128" r="12" fill="${DARK}"/>
+    </svg>`
+  }
+};
+VARIANTS.E = {
+  name: "D mit kleiner Fassung",
+  desc: "Wie D ab 32 px. Für 16, 20 und 24 px eine eigene, vereinfachte Zeichnung: 8 breitere Zähne, schmalerer Ring, größeres Zifferblatt, nur die rote Torte, kein Zeiger, keine Nabe. Die .ico enthält dann zwei Zeichnungen.",
+  svg: VARIANTS.D.svg,
+  small: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+      <path d="${gear(128, 128, 126, 98, 8)}" fill="#B7410E"/>
+      <circle cx="128" cy="128" r="84" fill="#F4EDE6"/>
+      <path d="M128 128 L128 52 ${arc(128, 128, 76, 0, 150).replace(/^M[^A]+/, "")} Z" fill="${RED}"/>
+    </svg>`
+};
+const KEYS = Object.keys(VARIANTS);
+
+// ---------- Aufbau ----------
+const url = s => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
+let SMALL = null; // Quelle für <= 24 px, falls die Variante eine kleine Fassung hat
+const pick = (src, px) => (SMALL && px <= 24) ? SMALL : src;
+const img = (src, px) => `<img src="${pick(src, px)}" width="${px}" height="${px}" alt="">`;
+const dummyColors = ["#0078d4", "#f2c811", "#7b5cff", "#2bb673", "#e8590c", "#555"];
+
+function rasterSmall(src, px, scale, cb) { // echt bei px rastern, dann pixelig vergrößern
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement("canvas"); c.width = c.height = px;
+    c.getContext("2d").drawImage(im, 0, 0, px, px);
+    const big = document.createElement("canvas"); big.width = big.height = px * scale;
+    const g = big.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, px * scale, px * scale);
+    cb(big.toDataURL());
+  };
+  im.src = pick(src, px);
+}
+function trayCircle(px, color) {
+  const c = document.createElement("canvas"); c.width = c.height = px;
+  const g = c.getContext("2d"); g.fillStyle = color; g.beginPath(); g.arc(px / 2, px / 2, px / 2 - 1, 0, 7); g.fill();
+  const big = document.createElement("canvas"); big.width = big.height = px * 3;
+  const b = big.getContext("2d"); b.imageSmoothingEnabled = false; b.drawImage(c, 0, 0, px * 3, px * 3);
+  big.style.width = big.style.height = px * 3 + "px";
+  return big;
+}
+
+function render(key) {
+  const v = VARIANTS[key], src = url(v.svg());
+  SMALL = v.small ? url(v.small()) : null;
+  document.getElementById("vtitle").textContent = `${key}: ${v.name}`;
+  document.getElementById("vdesc").textContent = v.desc;
+  document.getElementById("vlabel").textContent = `${key} (${v.name})  ${KEYS.indexOf(key) + 1}/${KEYS.length}`;
+  document.querySelector('link[rel=icon]')?.remove();
+  const fav = document.createElement("link"); fav.rel = "icon"; fav.href = pick(src, 16); document.head.appendChild(fav);
+
+  document.getElementById("sizes").innerHTML = [16, 20, 24, 32, 40, 48, 64, 256]
+    .map(s => `<figure>${img(src, s)}${s}</figure>`).join("");
+  const pix = document.getElementById("pix"); pix.innerHTML = "";
+  [16, 20, 24, 32].forEach(s => rasterSmall(src, s, Math.round(96 / s), d => {
+    pix.insertAdjacentHTML("beforeend", `<figure><img src="${d}" width="96" height="96">${s} px</figure>`);
+  }));
+
+  for (const [id, mode] of [["tbd", "d"], ["tbl", "l"]]) {
+    const btn = (c, active) => `<div class="tb-btn ${active ? "active " + mode : ""}">${c}</div>`;
+    document.getElementById(id).innerHTML =
+      dummyColors.slice(0, 3).map(c => btn(`<div class="dummy" style="background:${c}"></div>`)).join("") +
+      btn(img(src, 24), true) +
+      dummyColors.slice(3, 5).map(c => btn(`<div class="dummy" style="background:${c}"></div>`)).join("") +
+      `<div class="tb-tray">${img(src, 16)}<span>DEU</span><span>14:25</span></div>`;
+  }
+
+  const tc = document.getElementById("traycmp"); tc.innerHTML = "";
+  [16, 24].forEach(s => rasterSmall(src, s, 3, d => tc.insertAdjacentHTML("afterbegin", `<img src="${d}" width="${s * 3}" height="${s * 3}" title="App-Icon ${s}px">`)));
+  setTimeout(() => [RED, GREEN, BLUE].forEach(c => tc.appendChild(trayCircle(16, c))), 50);
+
+  document.getElementById("alttab").innerHTML =
+    `<div class="at-item"><div class="at-head"><div class="dummy" style="width:16px;height:16px;background:#0078d4"></div>Visual Studio Code</div><div class="at-thumb"></div></div>
+     <div class="at-item sel"><div class="at-head">${img(src, 16)}Rusty Pomodoro Overlay</div><div class="at-thumb"><div class="mini-overlay">24:59<small>Fokus</small></div></div></div>`;
+
+  document.getElementById("explorer").innerHTML =
+    `<div class="ex-big">${img(src, 48)}rusty-pomodoro-overlay.exe</div>
+     <div class="ex-big"><div class="dummy32" style="width:48px;height:48px;margin:0 auto 4px;background:#e0b33a"></div>unins000.exe</div>
+     <div class="ex-list"><div>${img(src, 16)} rusty-pomodoro-overlay.exe</div><div><span class="dummy" style="width:16px;height:16px;background:#e0b33a;display:inline-block"></span> unins000.exe</div></div>`;
+
+  for (const id of ["startd", "startl"]) {
+    document.getElementById(id).innerHTML = ["Edge", "Outlook", "Rusty Pomodoro Overlay", "Terminal"].map((n, i) =>
+      `<div class="st">${i === 2 ? img(src, 32) : `<div class="dummy32" style="background:${dummyColors[i]}"></div>`}${n}</div>`).join("");
+  }
+
+  document.getElementById("wintitle").innerHTML = `${img(src, 16)} Rusty Pomodoro Overlay – Einstellungen`;
+  document.getElementById("setuptitle").innerHTML = `${img(src, 16)} Setup – Rusty Pomodoro Overlay`;
+  document.getElementById("setupbody").innerHTML = `${img(src, 48)}<span>Willkommen beim Setup-Assistenten …</span>`;
+
+  document.getElementById("browser").innerHTML =
+    `<div class="tab">${img(src, 16)} Rusty Pomodoro Overlay</div><div class="tab inactive"><span class="dummy" style="width:16px;height:16px;background:#333;display:inline-block"></span> GitHub</div>`;
+  document.getElementById("sitehead").innerHTML = `${img(src, 64)}<div><b style="font-size:20px">Rusty Pomodoro Overlay</b><br>A tiny Pomodoro timer overlay for Windows.</div>`;
+}
+
+// ---------- Umschalter ----------
+function current() { const k = new URLSearchParams(location.search).get("variant"); return KEYS.includes(k) ? k : "A"; }
+function go(delta) {
+  const i = (KEYS.indexOf(current()) + delta + KEYS.length) % KEYS.length;
+  const p = new URLSearchParams(location.search); p.set("variant", KEYS[i]);
+  history.replaceState(null, "", "?" + p); render(KEYS[i]);
+}
+document.getElementById("prev").onclick = () => go(-1);
+document.getElementById("next").onclick = () => go(1);
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea,[contenteditable]")) return;
+  if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1);
+});
+document.getElementById("dark").onchange = e => document.body.classList.toggle("dark", e.target.checked);
+render(current());
+</script>
+</body>
+</html>

@@ -8,7 +8,7 @@ status: open
 
 ## Destination
 
-Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent oder du sie **ohne Rückfragen** bauen kann. Reihenfolge und Nummern stehen fest; das App-Icon bekommt seine Nummer in seinem Ticket:
+Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent oder du sie **ohne Rückfragen** bauen kann. Reihenfolge und Nummern stehen fest:
 
 | Version | Inhalt |
 |---|---|
@@ -16,9 +16,9 @@ Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent
 | v1.1.1 | Update auf `tray-icon` 0.27 / `muda` 0.22 |
 | v1.2.0 | Beispiel-Theme *Tomate* |
 | v1.3.0 | Build-Pipeline (Test, Build) |
+| v1.3.1 | App-Icon |
 | v1.4.0 | Windows-Installer |
 | v1.5.0 | GitHub Page mit Theme-Tutorial (Englisch, Deutsch) |
-| offen | App-Icon |
 
 `SPEC.md` bleibt ein **lebendes Dokument**: Sie beschreibt immer den aktuellen Stand, Änderungen werden in die passenden Abschnitte eingearbeitet, am Anfang steht eine kurze Liste, welche Version was geändert hat. Pipeline und Installer bekommen einen Abschnitt „Build und Auslieferung“.
 
@@ -46,6 +46,7 @@ Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent
 - [Windows-Installer](tickets/05-windows-installer.md): Inno Setup pro Benutzer ohne Admin nach `%LOCALAPPDATA%\Programs\`, Kästchen „Mit Windows starten“ (aus) und „starten“ (an), nur Startmenü-Verknüpfung. `AppMutex` wartet auf das Beenden, Deinstallieren entfernt immer den `Run`-Wert, der Datenordner bleibt. Feste `AppId`, Deutsch/Englisch automatisch, unsigniert. Jeder Pipeline-Lauf baut ihn, das Tag hängt `rusty-pomodoro-overlay-setup.exe` ans Release; `cargo install` bleibt.
 - [Beispiel-Theme](tickets/07-beispiel-theme.md): v1.2.0. *Tomate* als eigenes Theme (`tomate.toml` + Muster-PNG eingebettet), die App schreibt es nur, wenn sie beim Start den Theme-Ordner anlegt; aktiv bleibt *Dunkel*. Größengrenze der Exe steigt auf 7 MB, `tomate.toml` ersetzt `pipboy.toml` in SPEC 7.3. Werte kommen aus dem Prototyp.
 - [GitHub Page mit Theme-Tutorial](tickets/09-theme-tutorial-page.md): v1.5.0. Astro Starlight in `site/`, Englisch unter `/`, Deutsch unter `/de/`. Projektseite und ganze Doku (Start, Installation, Bedienung, Einstellungen, Theme-Tutorial mit *Tomate*, Referenz), README schrumpft. Screenshots von Hand, live bei `release: published`, zwei Links aus dem Einstellungsfenster, `cargo test` prüft die Schlüssel auf beiden Referenzseiten.
+- [App-Icon](tickets/08-app-icon.md): v1.3.1. Rostfarbenes Zahnrad mit Zifferblatt und roter Fokus-Torte, eigene vereinfachte Zeichnung für 16–24 px, `.ico` mit 8 Größen. Einmalig erzeugt von `examples/app_icon_erzeugen.rs` (`vello_cpu`, `image`), eingecheckt mit `app-icon-256.png`. `build.rs` mit `winresource` (ohne Standard-Features) bettet Icon und VERSIONINFO ein, ohne SDK bricht der Build ab. `with_icon` am Haupt-Viewport verdrängt das egui-Logo, Tray-Icon bleibt.
 
 ## Not yet specified
 

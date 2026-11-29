@@ -54,6 +54,14 @@ _Vermeiden_: Demo-Theme, Standard-Theme
 **Akzentfarbe**:
 Die Farbe, an der man die aktuelle Phase erkennt; jedes Theme hat eine je Phase.
 
+**Tray-Icon**:
+Das Symbol der laufenden App im Infobereich der Taskleiste; es zeigt die aktuelle Phase in ihrer Akzentfarbe und folgt dem Theme.
+_Vermeiden_: App-Icon, Taskleistensymbol
+
+**App-Icon**:
+Das feste Symbol der App selbst, das Windows für Programmdatei, Verknüpfung, Installer und Einstellungsfenster zeigt; es hängt weder von Phase noch Theme ab.
+_Vermeiden_: Tray-Icon, Logo (außer auf der Webseite)
+
 **Läuft**:
 Zustand der aktuellen Phase, in dem ihre Restzeit abläuft.
 

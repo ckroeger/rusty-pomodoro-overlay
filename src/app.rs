@@ -207,7 +207,11 @@ impl App {
             // für die Zeile „Grafik“ im Einstellungsfenster (SPEC 8.5)
             self.grafik = unsafe { gl.get_parameter_string(eframe::glow::RENDERER) };
         }
-        plattform::unterklasse_anhaengen(hwnd, self.datei.sicherung());
+        plattform::unterklasse_anhaengen(
+            hwnd,
+            self.datei.sicherung(),
+            self.themeordner.sicherung(),
+        );
         plattform::als_werkzeugfenster(hwnd);
     }
 

@@ -116,6 +116,7 @@ Erzeugt werden sie einmalig mit `examples/klaenge_erzeugen.rs` (ohne zusätzlich
 
 - Dass die Ziffern und `+` in den beiden Dateien gleich breit sind, prüft ein Test in `schriften.rs` (Vorschubbreiten über `skrifa`).
 - Eingebunden über `egui::FontDefinitions` als eigene Familien `FontFamily::Name("inter")` bzw. `("jetbrains_mono")`, jeweils mit den egui-Standardschriften als Rückfall. Das Overlay nutzt für Zeit und Phasenwort die Familie des aktiven Themes. Das Einstellungsfenster bleibt bei der egui-Standardschrift.
+- *(ab v1.1.0)* **Symbole und Emoji:** `default_fonts` von egui enthält seit 0.37 keine Emoji-Schriften mehr (die stecken im Feature `monochrome_emoji_fonts`, etwa +740 KB). Stattdessen hängt die App an jede Familie zuletzt *Segoe UI Symbol* und *Segoe UI Emoji* an, dieselben Dateien wie fürs Tray-Icon (Abschnitt 7.6): einmal beim Start gelesen, mit dem Tray geteilt, einfarbig. So erscheinen ⚠ und das Tray-Zeichen im Einstellungsfenster. Fehlt eine der Dateien, fällt sie weg.
 - Pausen- und Startsymbol werden als Formen gezeichnet, nicht als Zeichen.
 
 ### 2.4 App-Icon *(ab v1.3.1)*

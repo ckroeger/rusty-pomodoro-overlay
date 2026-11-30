@@ -48,10 +48,11 @@ Jede Version ist in [SPEC.md](../../../SPEC.md) so ausgearbeitet, dass ein Agent
 - [GitHub Page mit Theme-Tutorial](tickets/09-theme-tutorial-page.md): v1.5.0. Astro Starlight in `site/`, Englisch unter `/`, Deutsch unter `/de/`. Projektseite und ganze Doku (Start, Installation, Bedienung, Einstellungen, Theme-Tutorial mit *Tomate*, Referenz), README schrumpft. Screenshots von Hand, live bei `release: published`, zwei Links aus dem Einstellungsfenster, `cargo test` prüft die Schlüssel auf beiden Referenzseiten.
 - [App-Icon](tickets/08-app-icon.md): v1.3.1. Rostfarbenes Zahnrad mit Zifferblatt und roter Fokus-Torte, eigene vereinfachte Zeichnung für 16–24 px, `.ico` mit 8 Größen. Einmalig erzeugt von `examples/app_icon_erzeugen.rs` (`vello_cpu`, `image`), eingecheckt mit `app-icon-256.png`. `build.rs` mit `winresource` (ohne Standard-Features) bettet Icon und VERSIONINFO ein, ohne SDK bricht der Build ab. `with_icon` am Haupt-Viewport verdrängt das egui-Logo, Tray-Icon bleibt.
 - [Aussehen von Tomate](tickets/12-aussehen-tomate.md): Entwurf C „Beet“: dunkles Blattgrün 85 % mit Ranken-Muster (eigenes PNG, 13 KB), Fokus tomatenrot, kurze Pause blattgrün, lange Pause sonnengelb, JetBrains Mono, 🍅 als Tray-Zeichen (taugt als Kontur). Fertig in `assets/tomate.toml` und `assets/tomate.png`.
+- [SPEC für alle Versionen dieser Karte nachziehen](tickets/06-spec-nachziehen.md): Freigegeben am 2026-11-30. SPEC als lebendes Dokument mit Versionsliste und Zusatz *(ab vX.Y.Z)*, neuer Theme-Editor-Abschnitt 7.7, App-Icon 2.4, Abschnitt 14 „Build und Auslieferung“ (Pipeline, Release, Installer, Projektseite), Prüfliste je Version. `docs/nach-v1.md` hält nur noch Offenes.
 
 ## Not yet specified
 
-- Derzeit nichts: Was noch offen ist, steht in den offenen Tickets.
+- Derzeit nichts: Die SPEC ist für alle Versionen freigegeben, offen sind nur die optionalen Tickets.
 - Optionale Tickets ([Beispiel-Theme Terminal](tickets/10-beispiel-theme-terminal.md), [Beispiel-Theme Natur](tickets/11-beispiel-theme-natur.md), [Pip-Boy-Theme](tickets/13-pipboy-theme.md)) blockieren das Nachziehen der SPEC nicht; ein Ja wird nachträglich eingearbeitet.
 
 ## Out of scope

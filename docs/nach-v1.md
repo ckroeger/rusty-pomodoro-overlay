@@ -1,17 +1,22 @@
 # Nach v1
 
-Wünsche und Folgeschritte, die bewusst nicht mehr in v1 kommen. Vor der Umsetzung jeweils Details klären und die SPEC erweitern.
+Wünsche, die in keiner ausgearbeiteten Version stecken. v1.1.0 bis v1.5.0 stehen fertig in der [SPEC](../SPEC.md) (Liste *Versionen* oben), entschieden in der Karte [Features nach v1](wayfinder/features-nach-v1/map.md). Vor der Umsetzung eines Punkts hier jeweils Details klären und die SPEC erweitern.
 
-## Theme-Werte per Schieberegler einstellen
+## Weitere Beispiel-Themes
 
-Gewünscht beim Durchgehen der Prüfliste (2026-11-28): Schieberegler wie im Overlay-Spike, z. B. für die Deckkraft des Hintergrunds, im Einstellungsfenster. Der Wert wird ins Theme übernommen.
+Offen als optionale Tickets der Karte, ein Ja wird nachträglich in SPEC 7.3 eingearbeitet:
+- [Beispiel-Theme Terminal](wayfinder/features-nach-v1/tickets/10-beispiel-theme-terminal.md)
+- [Beispiel-Theme Natur](wayfinder/features-nach-v1/tickets/11-beispiel-theme-natur.md)
+- [Pip-Boy-Theme](wayfinder/features-nach-v1/tickets/13-pipboy-theme.md)
 
-Offene Fragen:
-- Welche Werte genau: nur die Deckkraft von `hintergrund` oder auch Farben?
-- Eingebaute Themes sind nicht änderbar (SPEC 7.2). Was passiert bei *Dunkel*/*Hell*: ausgegraut, eine Kopie als eigenes Theme anlegen, oder ein Wert in der Einstellungsdatei, der das Theme überlagert?
-- Schreiben in eine Theme-Datei mit `toml_edit` wie bei der Einstellungsdatei (Kommentare bleiben, atomar, verzögert beim Ziehen des Reglers).
-- Die einheitliche Deckkraft aus dem Spike (`LWA_ALPHA`, auch die Ziffern werden durchsichtig) ist etwas anderes als die Deckkraft des Hintergrunds. Wird sie auch gebraucht? Sie ginge als einzige auch auf der dGPU von Hybrid-Laptops.
+## Später gewünscht
 
-## tray-icon 0.27 / muda 0.22
+- **winget:** kann mit `InstallerType: inno` auf denselben Installer zeigen (SPEC 14.4).
+- **Frei gestaltbare Overlay-Layouts** und **Klänge je Theme.**
+- **Einheitliche Deckkraft des ganzen Fensters** (`LWA_ALPHA`): nur falls auf einem Laptop mit dGPU nötig, dann als Einstellung, nicht als Theme-Feld.
 
-Siehe SPEC 2.2: v1 bleibt bei 0.26/0.21, das Update ist ein eigener Schritt.
+## Bewusst offen gelassen
+
+- **Signieren** der Exe und des Installers (Artifact Signing nur USA/Kanada für Einzelpersonen); kostenlos ohne Warnung ginge nur der Microsoft Store mit MSIX, der den `Run`-Autostart bricht.
+- `cargo auditable`, SBOM als SPDX.
+- **Englische App** (Menü, Einstellungsfenster): ein eigenes Vorhaben; die Projektseite erklärt die deutschen Begriffe auf Englisch.

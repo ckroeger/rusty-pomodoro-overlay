@@ -313,6 +313,9 @@ impl App {
                     }
                 }
             }
+            Fensteraktion::LinkOeffnen(url) => {
+                plattform::oeffnen(url, "open");
+            }
             Fensteraktion::BildWaehlen => {
                 if self.theme_eingebaut() {
                     return;

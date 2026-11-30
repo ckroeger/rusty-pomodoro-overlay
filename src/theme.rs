@@ -959,6 +959,35 @@ fokus =
     }
 
     #[test]
+    fn das_beispiel_theme_liest_sich_ohne_warnung_mit_allen_feldern() {
+        let ordner = PathBuf::from(r"C:\Nutzer\.rusty_pomodoro_overlay\themes");
+        let (theme, warnungen) = lesen(
+            include_str!("../assets/tomate.toml"),
+            &ordner.join("tomate.toml"),
+        )
+        .unwrap();
+
+        assert_eq!(warnungen, []);
+        assert_eq!(
+            theme,
+            Theme {
+                name: "Tomate".into(),
+                schrift: Schrift::JetbrainsMono,
+                farben: Farben {
+                    fokus: Farbe::rgb(0xF2, 0x55, 0x3A),
+                    kurze_pause: Farbe::rgb(0x8B, 0xD4, 0x5B),
+                    lange_pause: Farbe::rgb(0xE8, 0xC5, 0x47),
+                    hintergrund: Farbe::rgba(0x13, 0x22, 0x1A, 0xD9),
+                    vordergrund: Farbe::rgb(0xEA, 0xF5, 0xE4),
+                    gedaempft: Farbe::rgb(0x3F, 0x5A, 0x47),
+                },
+                bild: Some(ordner.join("tomate.png")),
+                tray_zeichen: Some("🍅".into()),
+            }
+        );
+    }
+
+    #[test]
     fn kopie_eigen_ersetzt_nur_den_namen_und_behaelt_alles_andere() {
         let quelle = include_str!("../assets/tomate.toml");
         let kopie = kopie_eigen(quelle, "Tomate Kopie").unwrap();

@@ -99,6 +99,7 @@ impl App {
         let ordner = app_ordner();
         let datei = Einstellungsdatei::oeffnen(&ordner);
         let mut themeordner = Themeordner::neu(&ordner.join("themes"));
+        themeordner.beispiel_anlegen();
         themeordner.takt(Instant::now());
         let einstellungen = datei.aktuell().0.clone();
         let (theme, aktives_theme) = theme_aufloesen(&themeordner, &einstellungen.theme);

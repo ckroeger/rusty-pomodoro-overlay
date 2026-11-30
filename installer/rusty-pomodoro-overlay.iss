@@ -82,9 +82,13 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\{#AppExe}"; Description: "{cm:Starten}"; Flags: postinstall nowait skipifsilent
 
 [Code]
-// Den Autostart-Wert immer entfernen, auch wenn ihn die App statt des Setups gesetzt hat
+// Den Autostart-Wert immer entfernen, auch wenn ihn die App statt des Setups gesetzt hat,
+// dazu die GPU-Wahl, die die App für die installierte Exe einträgt (SPEC 2.1)
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
+  begin
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'RustyPomodoroOverlay');
+    RegDeleteValue(HKCU, 'Software\Microsoft\DirectX\UserGpuPreferences', ExpandConstant('{app}\{#AppExe}'));
+  end;
 end;

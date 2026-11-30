@@ -368,6 +368,51 @@ pub fn autostart_setzen(an: bool) -> bool {
     e == 0
 }
 
+// --- Grafikkarte (SPEC 2.1) --------------------------------------------------------------
+
+const GPU_SCHLUESSEL: &str = r"Software\Microsoft\DirectX\UserGpuPreferences";
+/// Derselbe Wert, den Einstellungen → Grafik für *Energiesparmodus* schreibt.
+const GPU_ENERGIESPAREN: &str = "GpuPreference=1;";
+
+/// Trägt für die laufende Exe *Energiesparmodus* (iGPU) ein, falls Windows für ihren Pfad
+/// noch keine Wahl kennt. Eine vorhandene Wahl bleibt unangetastet, Fehler bleiben still.
+/// Muss vor dem Anlegen des OpenGL-Kontexts laufen.
+pub fn igpu_bevorzugen() {
+    use windows_sys::Win32::System::Registry::{
+        HKEY_CURRENT_USER, REG_SZ, RRF_RT_ANY, RegGetValueW, RegSetKeyValueW,
+    };
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let schluessel = breit(GPU_SCHLUESSEL);
+    let wert = breit(&exe.to_string_lossy());
+    let vorhanden = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            schluessel.as_ptr(),
+            wert.as_ptr(),
+            RRF_RT_ANY,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    } == 0;
+    if vorhanden {
+        return;
+    }
+    let daten = breit(GPU_ENERGIESPAREN);
+    unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            schluessel.as_ptr(),
+            wert.as_ptr(),
+            REG_SZ,
+            daten.as_ptr().cast(),
+            (daten.len() * 2) as u32,
+        )
+    };
+}
+
 // --- Shell -----------------------------------------------------------------------------
 
 /// Öffnet eine Datei mit dem Standardprogramm (`open`) bzw. einen Ordner im Explorer

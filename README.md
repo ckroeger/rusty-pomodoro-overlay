@@ -100,13 +100,17 @@ Im Einstellungsfenster unter *Aussehen* lassen sich alle Felder des aktiven eige
 
 ## iGPU bevorzugen
 
-Auf Laptops mit zwei Grafikkarten (z. B. Intel + NVIDIA) muss die App auf der **integrierten Grafik** laufen, sonst ist der Hintergrund des Overlays **nicht durchsichtig**, sondern deckend. Auf der dedizierten Grafikkarte geht der Alphakanal verloren; das ist eine Grenze von OpenGL auf solchen Laptops. Nebenbei braucht die App auf der integrierten Grafik deutlich weniger Arbeitsspeicher (gemessen etwa 94 MB statt 168 MB). So stellt man das ein:
+Auf Laptops mit zwei Grafikkarten (z. B. Intel + NVIDIA) muss die App auf der **integrierten Grafik** laufen, sonst ist der Hintergrund des Overlays **nicht durchsichtig**, sondern deckend. Auf der dedizierten Grafikkarte geht der Alphakanal verloren; das ist eine Grenze von OpenGL auf solchen Laptops. Nebenbei braucht die App auf der integrierten Grafik deutlich weniger Arbeitsspeicher (gemessen etwa 94 MB statt 168 MB).
+
+Das erledigt die App selbst: Kennt Windows für den Pfad der Exe noch keine Wahl, trägt sie beim Start *Energiesparmodus* ein, denselben Wert wie Einstellungen → Grafik. Eine dort schon getroffene Wahl bleibt unangetastet. Der Eintrag hängt am Pfad der Exe, Installer, portable Exe und `cargo run` bekommen also je einen eigenen. Der Deinstaller entfernt den Eintrag der installierten Exe.
+
+Ändern lässt sich die Wahl so:
 
 1. Einstellungen → System → Anzeige → Grafik
-2. die Exe hinzufügen: nach dem Installer `%LOCALAPPDATA%\Programs\Rusty Pomodoro Overlay\rusty-pomodoro-overlay.exe`, aus dem Quelltext `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe`
-3. *Energiesparmodus* wählen
+2. die Exe auswählen, nach dem Installer `%LOCALAPPDATA%\Programs\Rusty Pomodoro Overlay\rusty-pomodoro-overlay.exe`, aus dem Quelltext `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe`
+3. *Energiesparmodus* oder *Hohe Leistung* wählen
 
-Ob es wirkt, zeigt die Zeile *Grafik* im Einstellungsfenster. Die App greift dafür nicht selbst ein. Der Eintrag hängt am Pfad der Exe, für `cargo run` braucht es einen eigenen.
+Welche Grafikkarte läuft, zeigt die Zeile *Grafik* im Einstellungsfenster.
 
 ## Autostart
 

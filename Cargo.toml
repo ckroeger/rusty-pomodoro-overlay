@@ -1,7 +1,8 @@
 [package]
 name = "rusty-pomodoro-overlay"
-version = "1.1.0"
+version = "1.1.1"
 edition = "2024"
+rust-version = "1.92"
 description = "Pomodoro-Timer als randloses Overlay für Windows 11"
 publish = false
 
@@ -11,7 +12,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png"]
 raw-window-handle = "0.6"
 skrifa = { version = "0.44", default-features = false, features = ["std", "autohint_shaping"] }
 toml_edit = "0.25"
-tray-icon = { version = "0.26", default-features = false }
+tray-icon = { version = "0.27", default-features = false }
 vello_cpu = { version = "0.2", default-features = false, features = ["std", "u8_pipeline", "f32_pipeline"] }
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",

@@ -4,7 +4,7 @@ Ein persönlicher Pomodoro-Timer für **Windows 11**. Ein kleines, randloses Ove
 
 ## Bauen und installieren
 
-Voraussetzung ist Rust mit dem Ziel `x86_64-pc-windows-msvc`.
+Voraussetzung ist Rust ab 1.92 mit dem Ziel `x86_64-pc-windows-msvc`.
 
 ```
 cargo install --path .

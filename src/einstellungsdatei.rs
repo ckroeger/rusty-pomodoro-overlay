@@ -13,6 +13,24 @@ const DATEINAME: &str = "einstellungen.toml";
 /// Kommentierte Vorlage, die beim ersten Start angelegt wird.
 pub const VORLAGE: &str = include_str!("../assets/einstellungen.toml");
 
+/// Alle Schlüssel der Einstellungsdatei (SPEC 8.2), in der Reihenfolge der Vorlage.
+pub const SCHLUESSEL: [&str; 14] = [
+    "fokus_minuten",
+    "kurze_pause_minuten",
+    "lange_pause_minuten",
+    "fokusphasen_pro_zyklus",
+    "pause_automatisch_starten",
+    "fokus_automatisch_starten",
+    "ton",
+    "signal_im_overlay",
+    "overlay_bei_phasenwechsel_einblenden",
+    "theme",
+    "immer_im_vordergrund",
+    "overlay_anzeigen",
+    "skalierung",
+    "position",
+];
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Einstellungen {
     pub fokus_minuten: u8,
@@ -441,7 +459,7 @@ pub fn lesen(text: &str) -> Result<(Einstellungen, Vec<Fehler>), Fehler> {
     let mut e = Einstellungen::default();
     let mut fehler = Vec::new();
     for (schluessel, item) in dokument.iter() {
-        let Some(wert) = item.as_value() else {
+        let Some(wert) = item.as_value().filter(|_| SCHLUESSEL.contains(&schluessel)) else {
             fehler.push(Fehler::Unbekannt {
                 schluessel: schluessel.to_owned(),
             });
@@ -467,12 +485,7 @@ pub fn lesen(text: &str) -> Result<(Einstellungen, Vec<Fehler>), Fehler> {
             "overlay_anzeigen" => wert.as_bool().map(|b| e.overlay_anzeigen = b),
             "skalierung" => ganzzahl(wert, 50, 300).map(|p| e.skalierung = p as u16),
             "position" => position(wert).map(|p| e.position = Some(p)),
-            _ => {
-                fehler.push(Fehler::Unbekannt {
-                    schluessel: schluessel.to_owned(),
-                });
-                continue;
-            }
+            _ => unreachable!("{schluessel} steht in SCHLUESSEL, aber nicht hier"),
         };
         if gueltig.is_none() {
             let verwendet = wert_von(&Einstellungen::default(), schluessel)
@@ -505,6 +518,50 @@ fn position(wert: &Value) -> Option<(i32, i32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn jeder_schluessel_ist_bekannt_und_steht_in_der_vorlage() {
+        let e = Einstellungen {
+            position: Some((10, 20)),
+            ..Einstellungen::default()
+        };
+        for schluessel in SCHLUESSEL {
+            assert!(wert_von(&e, schluessel).is_some(), "{schluessel}");
+            let (_, fehler) = lesen(&format!("{schluessel} = {{}}\n")).unwrap();
+            assert!(
+                matches!(fehler.as_slice(), [Fehler::Ungueltig { .. }]),
+                "{schluessel}: {fehler:?}"
+            );
+            assert!(
+                VORLAGE.contains(&format!("{schluessel} = ")),
+                "{schluessel}"
+            );
+        }
+        let in_der_vorlage = VORLAGE
+            .lines()
+            .map(|z| z.trim_start_matches("# "))
+            .filter_map(|z| z.split_once(" = ").map(|(s, _)| s))
+            .filter(|s| !s.contains(' '));
+        for schluessel in in_der_vorlage {
+            assert!(SCHLUESSEL.contains(&schluessel), "{schluessel}");
+        }
+    }
+
+    #[test]
+    fn jeder_schluessel_steht_auf_beiden_einstellungsseiten() {
+        for seite in [
+            "site/src/content/docs/settings.md",
+            "site/src/content/docs/de/settings.md",
+        ] {
+            let pfad = Path::new(env!("CARGO_MANIFEST_DIR")).join(seite);
+            let text = std::fs::read_to_string(&pfad)
+                .unwrap_or_else(|e| panic!("{} nicht lesbar: {e}", pfad.display()));
+            for schluessel in SCHLUESSEL {
+                let code = format!("`{schluessel}`");
+                assert!(text.contains(&code), "{code} fehlt in {seite}");
+            }
+        }
+    }
 
     #[test]
     fn die_vorlage_ergibt_genau_die_voreinstellungen() {

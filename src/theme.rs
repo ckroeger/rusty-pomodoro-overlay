@@ -190,6 +190,10 @@ pub fn lesen(text: &str, datei: &Path) -> Result<(Theme, Vec<Warnung>), Fehler> 
     let mut warnungen = Vec::new();
     let ordner = datei.parent().unwrap_or(Path::new(""));
     for (schluessel, wert) in dokument.iter() {
+        if !Feld::ALLE.iter().any(|f| f.schluessel() == schluessel) {
+            warnungen.push(Warnung::Unbekannt(schluessel.to_owned()));
+            continue;
+        }
         let text = wert.as_str();
         let farbe = text.and_then(farbe_lesen);
         let f = &mut theme.farben;
@@ -204,10 +208,7 @@ pub fn lesen(text: &str, datei: &Path) -> Result<(Theme, Vec<Warnung>), Fehler> 
             "lange_pause" => deckend(farbe).map(|c| f.lange_pause = c),
             "vordergrund" => deckend(farbe).map(|c| f.vordergrund = c),
             "gedaempft" => deckend(farbe).map(|c| f.gedaempft = c),
-            _ => {
-                warnungen.push(Warnung::Unbekannt(schluessel.to_owned()));
-                continue;
-            }
+            _ => unreachable!("{schluessel} steht in Feld::ALLE, aber nicht hier"),
         };
         if gueltig.is_none() {
             let erwartet = match schluessel {
@@ -272,6 +273,20 @@ pub enum Feld {
 }
 
 impl Feld {
+    /// Alle Felder in der Reihenfolge von SPEC 7.1.
+    pub const ALLE: [Feld; 10] = [
+        Feld::Name,
+        Feld::Schrift,
+        Feld::Fokus,
+        Feld::KurzePause,
+        Feld::LangePause,
+        Feld::Hintergrund,
+        Feld::Vordergrund,
+        Feld::Gedaempft,
+        Feld::Bild,
+        Feld::TrayZeichen,
+    ];
+
     pub fn schluessel(self) -> &'static str {
         match self {
             Feld::Name => "name",
@@ -552,6 +567,33 @@ mod tests {
 
     fn datei() -> PathBuf {
         PathBuf::from(r"C:\Nutzer\.rusty_pomodoro_overlay\themes\pipboy.toml")
+    }
+
+    #[test]
+    fn lesen_kennt_jedes_feld() {
+        for feld in Feld::ALLE {
+            let (_, warnungen) = lesen(&format!("{} = 1\n", feld.schluessel()), &datei()).unwrap();
+            assert!(
+                matches!(warnungen.as_slice(), [Warnung::Ungueltig { .. }]),
+                "{feld:?}: {warnungen:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn jedes_feld_steht_auf_beiden_referenzseiten() {
+        for seite in [
+            "site/src/content/docs/themes/reference.md",
+            "site/src/content/docs/de/themes/reference.md",
+        ] {
+            let pfad = Path::new(env!("CARGO_MANIFEST_DIR")).join(seite);
+            let text = std::fs::read_to_string(&pfad)
+                .unwrap_or_else(|e| panic!("{} nicht lesbar: {e}", pfad.display()));
+            for feld in Feld::ALLE {
+                let schluessel = format!("`{}`", feld.schluessel());
+                assert!(text.contains(&schluessel), "{schluessel} fehlt in {seite}");
+            }
+        }
     }
 
     #[test]

@@ -1,0 +1,18 @@
+{
+  "name": "rusty-pomodoro-overlay-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "favicon": "node -e \"require('fs').mkdirSync('public',{recursive:true});require('fs').copyFileSync('../assets/app-icon-256.png','public/favicon.png')\"",
+    "predev": "npm run favicon",
+    "dev": "astro dev",
+    "prebuild": "npm run favicon",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.4.13",
+    "sharp": "^0.35.6"
+  }
+}

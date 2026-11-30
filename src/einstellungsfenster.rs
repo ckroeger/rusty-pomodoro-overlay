@@ -26,7 +26,14 @@ pub enum Fensteraktion {
     /// das aktive Theme unter diesem Namen kopieren und die Kopie aktiv machen
     ThemeKopieren(String),
     BildWaehlen,
+    /// eine Seite der Projektseite im Standardbrowser öffnen (SPEC 8.5)
+    LinkOeffnen(&'static str),
 }
+
+/// Startseite der Projektseite auf Deutsch (SPEC 14.5).
+const PROJEKTSEITE: &str = "https://ckroeger.github.io/rusty-pomodoro-overlay/de/";
+/// Theme-Tutorial auf Deutsch.
+const ANLEITUNG: &str = "https://ckroeger.github.io/rusty-pomodoro-overlay/de/themes/tutorial/";
 
 /// Was der Theme-Editor anzeigt (SPEC 7.7).
 pub struct Editor<'a> {
@@ -247,11 +254,16 @@ fn inhalt(
             aktionen.push(Fensteraktion::ThemeOrdnerOeffnen);
         }
     });
-    ui.label(format!(
-        "Grafik: {} · Version {}",
-        f.grafik,
-        env!("CARGO_PKG_VERSION")
-    ));
+    ui.horizontal_wrapped(|ui| {
+        ui.label(format!(
+            "Grafik: {} · Version {} ·",
+            f.grafik,
+            env!("CARGO_PKG_VERSION")
+        ));
+        if ui.link("Projektseite").clicked() {
+            aktionen.push(Fensteraktion::LinkOeffnen(PROJEKTSEITE));
+        }
+    });
 }
 
 /// Theme-Auswahl, Kopierzeile und Theme-Editor (SPEC 7.7).
@@ -325,6 +337,9 @@ fn aussehen(
     });
     if let Some(fehler) = ed.fehler {
         ui.colored_label(WARNFARBE, format!("⚠ {fehler}"));
+    }
+    if ui.link("Anleitung: eigenes Theme erstellen").clicked() {
+        aktionen.push(Fensteraktion::LinkOeffnen(ANLEITUNG));
     }
 }
 

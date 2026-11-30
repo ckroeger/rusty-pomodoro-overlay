@@ -1,0 +1,67 @@
+# Projektseite (SPEC 14.5): baut die Astro-Starlight-Seite aus site/ bei jedem Push und PR
+# nur zur Prüfung; veröffentlicht sie auf GitHub Pages beim Veröffentlichen eines Releases
+# und per Handstart.
+name: Seite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seite-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VEROEFFENTLICHEN: ${{ github.event_name == 'release' || github.event_name == 'workflow_dispatch' }}
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Node LTS
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Abhängigkeiten
+        run: npm ci
+
+      - name: Bauen
+        run: npm run build
+
+      - name: Pages-Artefakt
+        if: env.VEROEFFENTLICHEN == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/dist
+
+  veroeffentlichen:
+    needs: bauen
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Auf GitHub Pages veröffentlichen
+        id: deploy
+        uses: actions/deploy-pages@v5

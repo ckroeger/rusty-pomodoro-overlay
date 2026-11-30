@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.astro/
+# kopiert aus ../assets/app-icon-256.png (npm run build/dev)
+public/favicon.png

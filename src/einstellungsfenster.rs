@@ -1,13 +1,18 @@
 //! Das Einstellungsfenster (SPEC 8.5): ein immediate Viewport, nur solange es offen ist.
 //! Kein eigener Zwischenstand: Es zeigt bei jedem Zeichnen den aktuellen Stand und meldet
-//! jede Änderung sofort als Aktion.
+//! jede Änderung sofort als Aktion. Ausnahmen sind ein ungültiger Name und die Kopierzeile im
+//! Theme-Editor (SPEC 7.7); sie leben nur im Fenster.
 
 use eframe::egui::{self, Color32, DragValue, ViewportBuilder, ViewportCommand, ViewportId};
 
 use crate::einstellungsdatei::{Aenderung, Einstellungen};
+use crate::theme::{self, Farbe, Feld, Namensproblem, Schrift, Theme, Themeeintrag, Warnung, Wert};
 
 const TITEL: &str = "Rusty Pomodoro Overlay – Einstellungen";
-const GROESSE: [f32; 2] = [380.0, 470.0];
+const BREITE: f32 = 400.0;
+/// Höhe beim Öffnen, bis der Inhalt einmal gemessen ist (*Richtwert*)
+const START_HOEHE: f32 = 640.0;
+const WARNFARBE: Color32 = Color32::from_rgb(0xE0, 0x80, 0x20);
 
 /// Was im Fenster ausgelöst wurde; die Schale führt es im nächsten `logic` aus.
 #[derive(Debug, Clone, PartialEq)]
@@ -16,6 +21,28 @@ pub enum Fensteraktion {
     Autostart(bool),
     DateiOeffnen,
     ThemeOrdnerOeffnen,
+    /// ein Feld des aktiven eigenen Themes ändern (`None` entfernt es)
+    ThemeAendern(Feld, Option<Wert>),
+    /// das aktive Theme unter diesem Namen kopieren und die Kopie aktiv machen
+    ThemeKopieren(String),
+    BildWaehlen,
+}
+
+/// Was der Theme-Editor anzeigt (SPEC 7.7).
+pub struct Editor<'a> {
+    /// Schlüssel des tatsächlich verwendeten Themes
+    pub schluessel: &'a str,
+    /// der wirksame Stand, auch Geerbtes
+    pub theme: &'a Theme,
+    /// *Dunkel*, *Hell* oder der Rückfall auf *Dunkel*: nicht änderbar
+    pub eingebaut: bool,
+    pub warnungen: &'a [Warnung],
+    pub bild_fehlt: bool,
+    pub tray_darstellbar: bool,
+    /// alle eigenen Themes, auch kaputte, für die Namensprüfung
+    pub alle: &'a [Themeeintrag],
+    /// Schreib- oder Kopierfehler
+    pub fehler: Option<&'a str>,
 }
 
 /// Was das Fenster anzeigt.
@@ -25,9 +52,18 @@ pub struct Formular<'a> {
     pub fehler: &'a [String],
     /// wählbare Themes: (Schlüssel, Name) in Menüreihenfolge
     pub themes: &'a [(String, String)],
+    pub editor: Editor<'a>,
     pub autostart: bool,
     /// `GL_RENDERER`
     pub grafik: &'a str,
+}
+
+#[derive(Default)]
+struct Entwuerfe {
+    /// Name in der Kopierzeile; `Some`, solange sie sichtbar ist
+    kopie: Option<String>,
+    /// ein Name, der nicht gilt (leer oder vergeben), mit dem Schlüssel seines Themes
+    name: Option<(String, String)>,
 }
 
 #[derive(Default)]
@@ -35,6 +71,9 @@ pub struct Einstellungsfenster {
     offen: bool,
     nach_vorn: bool,
     zentrieren: bool,
+    /// gemessene Höhe des Inhalts; die Breite bleibt fest
+    hoehe: Option<f32>,
+    entwuerfe: Entwuerfe,
 }
 
 impl Einstellungsfenster {
@@ -57,9 +96,10 @@ impl Einstellungsfenster {
         if !self.offen {
             return Vec::new();
         }
+        let hoehe = self.hoehe.unwrap_or(START_HOEHE);
         let builder = ViewportBuilder::default()
             .with_title(TITEL)
-            .with_inner_size(GROESSE)
+            .with_inner_size([BREITE, hoehe])
             .with_resizable(false)
             .with_maximize_button(false);
         let mut aktionen = Vec::new();
@@ -67,20 +107,29 @@ impl Einstellungsfenster {
             ViewportId::from_hash_of("einstellungen"),
             builder,
             |ui, _klasse| {
-                egui::CentralPanel::default().show(ui, |ui| {
-                    inhalt(ui, formular, &mut aktionen);
-                });
                 let ctx = ui.ctx().clone();
-                let (schliessen, esc) = ctx.input(|i| {
-                    (
-                        i.viewport().close_requested(),
-                        i.key_pressed(egui::Key::Escape),
-                    )
+                let esc = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+                let rahmen = egui::Frame::central_panel(ui.style());
+                let rand = rahmen.total_margin().sum().y;
+                egui::CentralPanel::default().frame(rahmen).show(ui, |ui| {
+                    inhalt(ui, formular, &mut self.entwuerfe, &mut aktionen);
+                    let gebraucht = (ui.min_rect().height() + rand).ceil();
+                    if self.hoehe.is_none_or(|h| (h - gebraucht).abs() > 0.5) {
+                        self.hoehe = Some(gebraucht);
+                        ctx.request_repaint();
+                    }
                 });
-                if schliessen || esc {
+                let schliessen = ctx.input(|i| i.viewport().close_requested());
+                // Esc blendet zuerst die Kopierzeile aus, dann schließt es das Fenster
+                let esc_schliesst = esc && self.entwuerfe.kopie.take().is_none();
+                if schliessen || esc_schliesst {
                     self.offen = false;
+                    self.hoehe = None;
+                    // ein ungültiger Name wird beim Schließen verworfen
+                    self.entwuerfe = Entwuerfe::default();
                 }
                 if self.zentrieren
+                    && self.hoehe.is_some()
                     && let Some(befehl) = ViewportCommand::center_on_screen(&ctx)
                 {
                     ctx.send_viewport_cmd(befehl);
@@ -95,19 +144,24 @@ impl Einstellungsfenster {
     }
 }
 
-fn inhalt(ui: &mut egui::Ui, f: &Formular, aktionen: &mut Vec<Fensteraktion>) {
+fn inhalt(
+    ui: &mut egui::Ui,
+    f: &Formular,
+    entwuerfe: &mut Entwuerfe,
+    aktionen: &mut Vec<Fensteraktion>,
+) {
     let e = f.einstellungen;
-    let mut aendern = |a: Aenderung| aktionen.push(Fensteraktion::Aendern(a));
 
     if !f.fehler.is_empty() {
         egui::Frame::group(ui.style()).show(ui, |ui| {
             for fehler in f.fehler {
-                ui.colored_label(Color32::from_rgb(0xE0, 0x80, 0x20), format!("⚠ {fehler}"));
+                ui.colored_label(WARNFARBE, format!("⚠ {fehler}"));
             }
         });
         ui.add_space(6.0);
     }
 
+    let mut aendern = |a: Aenderung| aktionen.push(Fensteraktion::Aendern(a));
     ui.heading("Ablauf");
     egui::Grid::new("ablauf").num_columns(2).show(ui, |ui| {
         let mut minuten = |ui: &mut egui::Ui, text: &str, wert: u8, neu: fn(u8) -> Aenderung| {
@@ -175,25 +229,7 @@ fn inhalt(ui: &mut egui::Ui, f: &Formular, aktionen: &mut Vec<Fensteraktion>) {
 
     ui.add_space(8.0);
     ui.heading("Aussehen");
-    ui.horizontal(|ui| {
-        ui.label("Theme");
-        let aktuell = f
-            .themes
-            .iter()
-            .find(|(s, _)| *s == e.theme)
-            .map_or(e.theme.as_str(), |(_, n)| n.as_str());
-        egui::ComboBox::from_id_salt("theme")
-            .selected_text(aktuell)
-            .show_ui(ui, |ui| {
-                for (schluessel, name) in f.themes {
-                    if ui.selectable_label(*schluessel == e.theme, name).clicked()
-                        && *schluessel != e.theme
-                    {
-                        aendern(Aenderung::Theme(schluessel.clone()));
-                    }
-                }
-            });
-    });
+    aussehen(ui, f, entwuerfe, aktionen);
 
     ui.add_space(8.0);
     ui.heading("System");
@@ -216,6 +252,264 @@ fn inhalt(ui: &mut egui::Ui, f: &Formular, aktionen: &mut Vec<Fensteraktion>) {
         f.grafik,
         env!("CARGO_PKG_VERSION")
     ));
+}
+
+/// Theme-Auswahl, Kopierzeile und Theme-Editor (SPEC 7.7).
+fn aussehen(
+    ui: &mut egui::Ui,
+    f: &Formular,
+    entwuerfe: &mut Entwuerfe,
+    aktionen: &mut Vec<Fensteraktion>,
+) {
+    let e = f.einstellungen;
+    let ed = &f.editor;
+    ui.horizontal(|ui| {
+        ui.label("Theme");
+        let aktuell = f
+            .themes
+            .iter()
+            .find(|(s, _)| *s == e.theme)
+            .map_or(e.theme.as_str(), |(_, n)| n.as_str());
+        egui::ComboBox::from_id_salt("theme")
+            .selected_text(aktuell)
+            .show_ui(ui, |ui| {
+                for (schluessel, name) in f.themes {
+                    if ui.selectable_label(*schluessel == e.theme, name).clicked()
+                        && *schluessel != e.theme
+                    {
+                        aktionen.push(Fensteraktion::Aendern(Aenderung::Theme(schluessel.clone())));
+                        entwuerfe.kopie = None;
+                    }
+                }
+            });
+        if ui.button("Als eigenes Theme kopieren").clicked() && entwuerfe.kopie.is_none() {
+            entwuerfe.kopie = Some(format!("{} Kopie", ed.theme.name));
+        }
+    });
+
+    if let Some(name) = &mut entwuerfe.kopie {
+        let problem = theme::name_pruefen(name, None, ed.alle);
+        let mut anlegen = false;
+        let mut abbrechen = false;
+        ui.horizontal(|ui| {
+            ui.label("Name");
+            ui.add(egui::TextEdit::singleline(name).desired_width(170.0));
+            anlegen = ui
+                .add_enabled(problem.is_none(), egui::Button::new("Anlegen"))
+                .clicked();
+            abbrechen = ui.button("Abbrechen").clicked();
+        });
+        if problem.is_some() {
+            ui.colored_label(WARNFARBE, "⚠ Name schon vergeben");
+        }
+        if anlegen {
+            aktionen.push(Fensteraktion::ThemeKopieren(name.trim().to_owned()));
+        }
+        if anlegen || abbrechen {
+            entwuerfe.kopie = None;
+        }
+    }
+
+    if ed.eingebaut {
+        ui.label("Eingebautes Theme – nicht änderbar");
+    }
+    if entwuerfe
+        .name
+        .as_ref()
+        .is_some_and(|(s, _)| s != ed.schluessel)
+    {
+        entwuerfe.name = None;
+    }
+    ui.add_enabled_ui(!ed.eingebaut, |ui| {
+        felder(ui, ed, entwuerfe, aktionen);
+    });
+    if let Some(fehler) = ed.fehler {
+        ui.colored_label(WARNFARBE, format!("⚠ {fehler}"));
+    }
+}
+
+fn felder(
+    ui: &mut egui::Ui,
+    ed: &Editor,
+    entwuerfe: &mut Entwuerfe,
+    aktionen: &mut Vec<Fensteraktion>,
+) {
+    let t = ed.theme;
+    let mut setzen_bild_waehlen = false;
+    let mut setzen = |feld: Feld, wert: Option<Wert>| {
+        aktionen.push(Fensteraktion::ThemeAendern(feld, wert));
+    };
+    egui::Grid::new("theme-editor")
+        .num_columns(2)
+        .show(ui, |ui| {
+            // Name: ein ungültiger Entwurf gilt nicht und wird nicht gespeichert
+            ui.label("Name");
+            ui.vertical(|ui| {
+                let mut text = entwuerfe
+                    .name
+                    .as_ref()
+                    .map_or_else(|| t.name.clone(), |(_, n)| n.clone());
+                if ui.text_edit_singleline(&mut text).changed() {
+                    match theme::name_pruefen(&text, Some(ed.schluessel), ed.alle) {
+                        None => {
+                            entwuerfe.name = None;
+                            setzen(Feld::Name, Some(Wert::Text(text.trim().to_owned())));
+                        }
+                        Some(_) => entwuerfe.name = Some((ed.schluessel.to_owned(), text)),
+                    }
+                }
+                if let Some((_, entwurf)) = &entwuerfe.name {
+                    let grund = match theme::name_pruefen(entwurf, Some(ed.schluessel), ed.alle) {
+                        Some(Namensproblem::Fehlt) => "Name fehlt",
+                        _ => "Name schon vergeben",
+                    };
+                    ui.colored_label(WARNFARBE, format!("⚠ {grund}"));
+                }
+                warnungen(ui, ed, Feld::Name);
+            });
+            ui.end_row();
+
+            ui.label("Schrift");
+            ui.vertical(|ui| {
+                let namen = [
+                    (Schrift::Ubuntu, "Ubuntu"),
+                    (Schrift::Inter, "Inter"),
+                    (Schrift::JetbrainsMono, "JetBrains Mono"),
+                ];
+                let aktuell = namen
+                    .iter()
+                    .find(|(s, _)| *s == t.schrift)
+                    .map_or("", |(_, n)| n);
+                egui::ComboBox::from_id_salt("schrift")
+                    .selected_text(aktuell)
+                    .show_ui(ui, |ui| {
+                        for (schrift, name) in namen {
+                            if ui.selectable_label(schrift == t.schrift, name).clicked()
+                                && schrift != t.schrift
+                            {
+                                setzen(Feld::Schrift, Some(Wert::Schrift(schrift)));
+                            }
+                        }
+                    });
+                warnungen(ui, ed, Feld::Schrift);
+            });
+            ui.end_row();
+
+            let c = &t.farben;
+            for (text, feld, farbe) in [
+                ("Fokus", Feld::Fokus, c.fokus),
+                ("Kurze Pause", Feld::KurzePause, c.kurze_pause),
+                ("Lange Pause", Feld::LangePause, c.lange_pause),
+                ("Hintergrund", Feld::Hintergrund, c.hintergrund),
+            ] {
+                farbzeile(ui, ed, text, feld, farbe, &mut setzen);
+            }
+
+            ui.label("Deckkraft");
+            let alt = theme::alpha_zu_deckkraft(c.hintergrund.a);
+            let mut prozent = alt;
+            ui.add(egui::Slider::new(&mut prozent, 0..=100).suffix(" %"));
+            if prozent != alt {
+                let neu = Farbe {
+                    a: theme::deckkraft_zu_alpha(prozent),
+                    ..c.hintergrund
+                };
+                setzen(Feld::Hintergrund, Some(Wert::Farbe(neu)));
+            }
+            ui.end_row();
+
+            for (text, feld, farbe) in [
+                ("Vordergrund", Feld::Vordergrund, c.vordergrund),
+                ("Gedämpft", Feld::Gedaempft, c.gedaempft),
+            ] {
+                farbzeile(ui, ed, text, feld, farbe, &mut setzen);
+            }
+
+            ui.label("Bild");
+            ui.vertical(|ui| {
+                ui.horizontal(|ui| {
+                    if ui.button("Bild wählen …").clicked() {
+                        setzen_bild_waehlen = true;
+                    }
+                    if let Some(bild) = &t.bild {
+                        let name = bild
+                            .file_name()
+                            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+                        ui.label(if ed.bild_fehlt {
+                            "(Bild fehlt)".into()
+                        } else {
+                            name
+                        });
+                        if ui.small_button("✕").clicked() {
+                            setzen(Feld::Bild, None);
+                        }
+                    }
+                });
+                warnungen(ui, ed, Feld::Bild);
+            });
+            ui.end_row();
+
+            ui.label("Tray-Zeichen");
+            ui.vertical(|ui| {
+                ui.horizontal(|ui| {
+                    let alt = t.tray_zeichen.clone().unwrap_or_default();
+                    let mut text = alt.clone();
+                    ui.add(egui::TextEdit::singleline(&mut text).desired_width(40.0));
+                    if text != alt {
+                        let wert = (!text.is_empty()).then_some(Wert::Text(text));
+                        setzen(Feld::TrayZeichen, wert);
+                    }
+                    if t.tray_zeichen.is_some() && ui.small_button("✕").clicked() {
+                        setzen(Feld::TrayZeichen, None);
+                    }
+                });
+                if t.tray_zeichen.is_some() && !ed.tray_darstellbar {
+                    ui.colored_label(WARNFARBE, "⚠ nicht darstellbar, Kreis wird verwendet");
+                }
+                warnungen(ui, ed, Feld::TrayZeichen);
+            });
+            ui.end_row();
+        });
+    if setzen_bild_waehlen {
+        aktionen.push(Fensteraktion::BildWaehlen);
+    }
+}
+
+/// Farbknopf ohne Alpha mit dem Hex-Wert daneben; beim Hintergrund bleibt die Deckkraft.
+fn farbzeile(
+    ui: &mut egui::Ui,
+    ed: &Editor,
+    text: &str,
+    feld: Feld,
+    farbe: Farbe,
+    setzen: &mut impl FnMut(Feld, Option<Wert>),
+) {
+    ui.label(text);
+    ui.vertical(|ui| {
+        ui.horizontal(|ui| {
+            let mut rgb = [farbe.r, farbe.g, farbe.b];
+            if ui.color_edit_button_srgb(&mut rgb).changed() {
+                let [r, g, b] = rgb;
+                setzen(feld, Some(Wert::Farbe(Farbe { r, g, b, ..farbe })));
+            }
+            ui.monospace(format!("#{:02X}{:02X}{:02X}", farbe.r, farbe.g, farbe.b));
+        });
+        warnungen(ui, ed, feld);
+    });
+    ui.end_row();
+}
+
+/// ⚠ mit Grund für einen ungültigen Wert in der Datei.
+fn warnungen(ui: &mut egui::Ui, ed: &Editor, feld: Feld) {
+    for w in ed
+        .warnungen
+        .iter()
+        .filter(|w| w.feld() == feld.schluessel())
+    {
+        if matches!(w, Warnung::Ungueltig { .. }) {
+            ui.colored_label(WARNFARBE, format!("⚠ {}", w.text()));
+        }
+    }
 }
 
 fn schalter(ui: &mut egui::Ui, text: &str, wert: bool, mut neu: impl FnMut(bool)) {

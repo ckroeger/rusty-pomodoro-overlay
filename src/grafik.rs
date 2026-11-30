@@ -136,6 +136,13 @@ impl Trayzeichner {
         }
     }
 
+    /// Ob ein Tray-Zeichen als Zeichen erscheint statt als Kreis (SPEC 7.6), fürs ⚠ im
+    /// Theme-Editor.
+    pub fn darstellbar(&self, tray_zeichen: &str) -> bool {
+        zeichen_pruefen(tray_zeichen)
+            .is_some_and(|z| self.schriften.iter().any(|s| glyphe(s, z, 16).is_some()))
+    }
+
     /// RGBA, nicht vormultipliziert, `groesse` × `groesse`.
     pub fn icon(&mut self, tray_zeichen: Option<&str>, farbe: Farbe, groesse: u32) -> Vec<u8> {
         let zeichen = tray_zeichen.and_then(zeichen_pruefen);

@@ -53,7 +53,8 @@ fn main() {
         optionen,
         // 4. Einstellungsdatei öffnen und Theme laden passiert in App::neu
         Box::new(move |cc| {
-            cc.egui_ctx.set_fonts(schriften::definitionen());
+            cc.egui_ctx
+                .set_fonts(schriften::definitionen(&grafik::systemschriften()));
             Ok(Box::new(app::App::neu(&cc.egui_ctx, zeigen)))
         }),
     );

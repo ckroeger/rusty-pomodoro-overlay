@@ -123,17 +123,24 @@ pub fn zeichen_pruefen(text: &str) -> Option<char> {
 /// gerastert, danach nur umgefärbt.
 pub struct Trayzeichner {
     /// Schriftdateien in Suchreihenfolge
-    schriften: Vec<Vec<u8>>,
+    schriften: Vec<&'static [u8]>,
     /// zuletzt gerasterte Maske mit Zeichen und Größe
     maske: Option<(Option<char>, u32, Vec<u8>)>,
 }
 
 impl Trayzeichner {
-    pub fn neu(schriften: Vec<Vec<u8>>) -> Self {
+    pub fn neu(schriften: Vec<&'static [u8]>) -> Self {
         Self {
             schriften,
             maske: None,
         }
+    }
+
+    /// Ob ein Tray-Zeichen als Zeichen erscheint statt als Kreis (SPEC 7.6), fürs ⚠ im
+    /// Theme-Editor.
+    pub fn darstellbar(&self, tray_zeichen: &str) -> bool {
+        zeichen_pruefen(tray_zeichen)
+            .is_some_and(|z| self.schriften.iter().any(|s| glyphe(s, z, 16).is_some()))
     }
 
     /// RGBA, nicht vormultipliziert, `groesse` × `groesse`.
@@ -158,13 +165,21 @@ impl Trayzeichner {
 }
 
 /// *Segoe UI Symbol*, dann *Segoe UI Emoji* aus `%WINDIR%\Fonts`; fehlende fallen weg.
-pub fn systemschriften() -> Vec<Vec<u8>> {
-    let windows = std::env::var_os("WINDIR").unwrap_or_else(|| r"C:\Windows".into());
-    let ordner = std::path::Path::new(&windows).join("Fonts");
-    ["seguisym.ttf", "seguiemj.ttf"]
-        .iter()
-        .filter_map(|datei| std::fs::read(ordner.join(datei)).ok())
-        .collect()
+/// Einmal gelesen und bis zum Prozessende gehalten: Tray-Icon und egui (Rückfall für
+/// Symbole im Einstellungsfenster, SPEC 2.3) teilen sich die Daten.
+pub fn systemschriften() -> Vec<&'static [u8]> {
+    static SCHRIFTEN: std::sync::OnceLock<Vec<&'static [u8]>> = std::sync::OnceLock::new();
+    SCHRIFTEN
+        .get_or_init(|| {
+            let windows = std::env::var_os("WINDIR").unwrap_or_else(|| r"C:\Windows".into());
+            let ordner = std::path::Path::new(&windows).join("Fonts");
+            ["seguisym.ttf", "seguiemj.ttf"]
+                .iter()
+                .filter_map(|datei| std::fs::read(ordner.join(datei)).ok())
+                .map(|daten| &*Box::leak(daten.into_boxed_slice()))
+                .collect()
+        })
+        .clone()
 }
 
 /// Die Kontur des Zeichens aus einer Schrift, auf ihren Umriss eingepasst und mit 1 px Rand

@@ -11,14 +11,14 @@ use crate::ablauf::{Ablauf, Ereignis};
 use crate::anzeige::Trayschluessel;
 use crate::anzeige::{self, Anzeige};
 use crate::einstellungsdatei::{Aenderung, Einstellungen, Einstellungsdatei};
-use crate::einstellungsfenster::{Einstellungsfenster, Fensteraktion, Formular};
+use crate::einstellungsfenster::{Editor, Einstellungsfenster, Fensteraktion, Formular};
 use crate::grafik::{self, Hintergrund, Trayzeichner};
 use crate::hinweis::{Hinweis, Klang};
 use crate::menue::{self, Aktion, Laufzeitfehler, Menuemodell, Schalter, Schalterstand};
 use crate::overlay::{self, Eingabe, GRUNDGROESSE, Zeiger};
 use crate::plattform::{self, Rechteck};
 use crate::theme::{self, Farben, Theme};
-use crate::themeordner::Themeordner;
+use crate::themeordner::{Kopierfehler, Themeordner};
 use crate::tray::Tray;
 
 static FOKUS_ENDET: &[u8] = include_bytes!("../assets/fokus_endet.wav");
@@ -78,6 +78,12 @@ pub struct App {
     fensteraktionen: Vec<Fensteraktion>,
     /// ob der Autostart-Eintrag existiert; gelesen beim Öffnen und nach dem Umschalten
     autostart: bool,
+    /// war das Einstellungsfenster im letzten Bild offen (Schließen erkennen)
+    fenster_war_offen: bool,
+    /// Kopier- oder Bildfehler des Theme-Editors, bis zum nächsten Erfolg (SPEC 7.7)
+    themefehler: Option<&'static str>,
+    /// ob das Tray-Zeichen des aktiven Themes darstellbar ist, zuletzt geprüft für diesen Text
+    tray_darstellbar: Option<(String, bool)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -93,7 +99,7 @@ impl App {
         let ordner = app_ordner();
         let datei = Einstellungsdatei::oeffnen(&ordner);
         let mut themeordner = Themeordner::neu(&ordner.join("themes"));
-        themeordner.takt();
+        themeordner.takt(Instant::now());
         let einstellungen = datei.aktuell().0.clone();
         let (theme, aktives_theme) = theme_aufloesen(&themeordner, &einstellungen.theme);
         let ablauf = Ablauf::neu(einstellungen.ablauf());
@@ -128,6 +134,9 @@ impl App {
             fenster: Einstellungsfenster::default(),
             fensteraktionen: Vec::new(),
             autostart: false,
+            fenster_war_offen: false,
+            themefehler: None,
+            tray_darstellbar: None,
         };
         let modell = app.menuemodell(jetzt);
         let icon = app.tray_icon();
@@ -207,7 +216,11 @@ impl App {
             // für die Zeile „Grafik“ im Einstellungsfenster (SPEC 8.5)
             self.grafik = unsafe { gl.get_parameter_string(eframe::glow::RENDERER) };
         }
-        plattform::unterklasse_anhaengen(hwnd, self.datei.sicherung());
+        plattform::unterklasse_anhaengen(
+            hwnd,
+            self.datei.sicherung(),
+            self.themeordner.sicherung(),
+        );
         plattform::als_werkzeugfenster(hwnd);
     }
 
@@ -233,6 +246,7 @@ impl App {
             }
             Aktion::Umschalten(Schalter::Ton) => self.aendern(Aenderung::Ton(!e.ton), jetzt),
             Aktion::ThemeWaehlen(schluessel) => {
+                self.themeordner.sichern();
                 self.bild_neu_laden |= schluessel == self.aktives_theme;
                 self.aendern(Aenderung::Theme(schluessel), jetzt);
                 self.theme_anwenden();
@@ -260,6 +274,9 @@ impl App {
         match aktion {
             Fensteraktion::Aendern(aenderung) => {
                 let theme = matches!(aenderung, Aenderung::Theme(_));
+                if theme {
+                    self.themeordner.sichern();
+                }
                 self.aendern(aenderung, jetzt);
                 if theme {
                     self.theme_anwenden();
@@ -273,7 +290,72 @@ impl App {
             }
             Fensteraktion::DateiOeffnen => self.ausfuehren(Aktion::EinstellungsdateiOeffnen, jetzt),
             Fensteraktion::ThemeOrdnerOeffnen => self.ausfuehren(Aktion::ThemeOrdnerOeffnen, jetzt),
+            Fensteraktion::ThemeAendern(feld, wert) => {
+                if !self.theme_eingebaut() {
+                    let schluessel = self.aktives_theme.clone();
+                    self.themeordner.aendern(&schluessel, feld, wert, jetzt);
+                    self.theme_anwenden();
+                }
+            }
+            Fensteraktion::ThemeKopieren(name) => {
+                self.themeordner.sichern();
+                let quelle = self.aktives_theme.clone();
+                match self.themeordner.kopieren(&quelle, &name) {
+                    Ok(schluessel) => {
+                        self.themefehler = None;
+                        self.aendern(Aenderung::Theme(schluessel), jetzt);
+                        self.theme_anwenden();
+                    }
+                    // gesperrt im Fenster; falls doch: wie ein Fehler beim Kopieren
+                    Err(Kopierfehler::Vergeben | Kopierfehler::Fehlgeschlagen) => {
+                        self.themefehler = Some("Theme konnte nicht kopiert werden");
+                    }
+                }
+            }
+            Fensteraktion::BildWaehlen => {
+                if self.theme_eingebaut() {
+                    return;
+                }
+                // der Dialog hält die Event-Loop an, solange er offen ist
+                let Some(pfad) = plattform::bild_waehlen() else {
+                    return;
+                };
+                match self.themeordner.bild_uebernehmen(&pfad) {
+                    Ok(name) => {
+                        self.themefehler = None;
+                        let schluessel = self.aktives_theme.clone();
+                        self.themeordner.aendern(
+                            &schluessel,
+                            theme::Feld::Bild,
+                            Some(theme::Wert::Text(name)),
+                            jetzt,
+                        );
+                        self.theme_anwenden();
+                    }
+                    Err(_) => self.themefehler = Some("Bild konnte nicht kopiert werden"),
+                }
+            }
         }
+    }
+
+    /// *Dunkel*, *Hell* oder der Rückfall auf *Dunkel*: im Editor nicht änderbar.
+    fn theme_eingebaut(&self) -> bool {
+        theme::eingebaute()
+            .iter()
+            .any(|(s, _)| *s == self.aktives_theme)
+    }
+
+    /// Ob das Bild des aktiven Themes fehlt oder sich nicht dekodieren ließ.
+    fn bild_fehlt(&self) -> bool {
+        let Some(bild) = self.theme.bild.as_deref() else {
+            return false;
+        };
+        self.hintergrund.fehlgeschlagen() == Some(bild)
+            || self
+                .themeordner
+                .liste()
+                .iter()
+                .any(|t| t.schluessel == self.aktives_theme && t.bild_fehlt)
     }
 
     /// Die wählbaren Themes fürs Einstellungsfenster: wie im Menü, ohne kaputte.
@@ -500,7 +582,7 @@ impl eframe::App for App {
                 self.ablauf.einstellungen(self.einstellungen().ablauf());
                 self.theme_anwenden();
             }
-            if self.themeordner.takt() {
+            if self.themeordner.takt(jetzt) {
                 self.theme_anwenden();
             }
             if plattform::zweiter_start_angefragt(self.zeigen_event) {
@@ -560,8 +642,24 @@ impl eframe::App for App {
         if ctx.input(|i| i.viewport().close_requested()) && !self.beenden {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
         }
+        // Theme-Änderungen sofort schreiben, wenn das Fenster zugeht (SPEC 7.7)
+        if self.fenster_war_offen && !self.fenster.ist_offen() {
+            self.themeordner.sichern();
+        }
+        self.fenster_war_offen = self.fenster.ist_offen();
+        if let Some(zeichen) = &self.theme.tray_zeichen
+            && self
+                .tray_darstellbar
+                .as_ref()
+                .is_none_or(|(z, _)| z != zeichen)
+        {
+            let darstellbar = self.trayzeichner.darstellbar(zeichen);
+            self.tray_darstellbar = Some((zeichen.clone(), darstellbar));
+        }
+
         if self.beenden {
             self.datei.sichern();
+            self.themeordner.sichern();
             ctx.send_viewport_cmd(ViewportCommand::Close);
         }
 
@@ -612,10 +710,29 @@ impl eframe::App for App {
         if self.fenster.ist_offen() {
             let fehler: Vec<String> = self.datei.aktuell().1.iter().map(|f| f.text()).collect();
             let themes = self.waehlbare_themes();
+            let alle = self.themeordner.liste();
+            let editor = Editor {
+                schluessel: &self.aktives_theme,
+                theme: &self.theme,
+                eingebaut: self.theme_eingebaut(),
+                warnungen: self.themeordner.warnungen(&self.aktives_theme),
+                bild_fehlt: self.bild_fehlt(),
+                tray_darstellbar: self
+                    .tray_darstellbar
+                    .as_ref()
+                    .is_some_and(|(z, d)| Some(z) == self.theme.tray_zeichen.as_ref() && *d),
+                alle: &alle,
+                fehler: if self.themeordner.schreibfehler() {
+                    Some("Theme konnte nicht gespeichert werden")
+                } else {
+                    self.themefehler
+                },
+            };
             let formular = Formular {
                 einstellungen: self.datei.aktuell().0,
                 fehler: &fehler,
                 themes: &themes,
+                editor,
                 autostart: self.autostart,
                 grafik: &self.grafik,
             };

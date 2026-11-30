@@ -1,5 +1,6 @@
 //! Die drei Schriften des Overlays (SPEC 2.3). Inter und JetBrains Mono sind eingebettet,
-//! Ubuntu Light kommt mit egui.
+//! Ubuntu Light kommt mit egui. Für Symbole wie ⚠ und Emoji fallen alle Familien zuletzt
+//! auf *Segoe UI Symbol* und *Segoe UI Emoji* aus Windows zurück.
 
 pub static INTER: &[u8] = include_bytes!("../assets/Inter-Regular-tnum.ttf");
 pub static JETBRAINS_MONO: &[u8] = include_bytes!("../assets/JetBrainsMono-Regular.ttf");
@@ -11,9 +12,20 @@ use eframe::egui::{FontData, FontDefinitions, FontFamily};
 use crate::theme::Schrift;
 
 /// Die egui-Standardschriften plus je eine eigene Familie für Inter und JetBrains Mono,
-/// mit den Standardschriften als Rückfall.
-pub fn definitionen() -> FontDefinitions {
+/// mit den Standardschriften als Rückfall; am Ende jeder Familie die Systemschriften
+/// (`grafik::systemschriften`, einfarbig wie im Tray).
+pub fn definitionen(systemschriften: &[&'static [u8]]) -> FontDefinitions {
     let mut d = FontDefinitions::default();
+    let mut system = Vec::new();
+    for (i, daten) in systemschriften.iter().enumerate() {
+        let name = format!("system-{i}");
+        d.font_data
+            .insert(name.clone(), Arc::new(FontData::from_static(daten)));
+        system.push(name);
+    }
+    for familie in d.families.values_mut() {
+        familie.extend(system.iter().cloned());
+    }
     let rueckfall = d
         .families
         .get(&FontFamily::Proportional)

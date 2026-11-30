@@ -54,8 +54,34 @@ pub struct Theme {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Warnung {
     /// falscher Typ oder Wert; es gilt der Wert aus *Dunkel*
-    Ungueltig(String),
+    Ungueltig {
+        feld: String,
+        /// der Wert, wie er in der Datei steht
+        wert: String,
+        /// z. B. „keine Farbe“
+        erwartet: &'static str,
+    },
     Unbekannt(String),
+}
+
+impl Warnung {
+    pub fn feld(&self) -> &str {
+        match self {
+            Warnung::Ungueltig { feld, .. } | Warnung::Unbekannt(feld) => feld,
+        }
+    }
+
+    /// Text fürs ⚠ im Theme-Editor, z. B. `fokus: "#GGG" ist keine Farbe` (SPEC 7.7).
+    pub fn text(&self) -> String {
+        match self {
+            Warnung::Ungueltig {
+                feld,
+                wert,
+                erwartet,
+            } => format!("{feld}: {wert} ist {erwartet}"),
+            Warnung::Unbekannt(feld) => format!("unbekanntes Feld {feld}"),
+        }
+    }
 }
 
 /// Die Datei ist kein gültiges TOML.
@@ -184,10 +210,302 @@ pub fn lesen(text: &str, datei: &Path) -> Result<(Theme, Vec<Warnung>), Fehler> 
             }
         };
         if gueltig.is_none() {
-            warnungen.push(Warnung::Ungueltig(schluessel.to_owned()));
+            let erwartet = match schluessel {
+                "schrift" if text.is_some() => "keine Schrift",
+                "name" | "schrift" | "bild" | "tray_zeichen" => "kein Text",
+                _ => "keine Farbe",
+            };
+            warnungen.push(Warnung::Ungueltig {
+                feld: schluessel.to_owned(),
+                wert: wert.as_value().map_or_else(
+                    || wert.to_string().trim().to_owned(),
+                    |v| v.clone().decorated("", "").to_string(),
+                ),
+                erwartet,
+            });
         }
     }
     Ok((theme, warnungen))
+}
+
+/// Der Schlüssel (Dateiname ohne `.toml`) einer Kopie aus ihrem Namen (SPEC 7.7):
+/// Kleinbuchstaben, Umlaute ausgeschrieben, alles andere außer `a–z`/`0–9` wird `-`.
+pub fn schluessel_aus_name(name: &str) -> String {
+    let mut schluessel = String::new();
+    for zeichen in name.chars().flat_map(char::to_lowercase) {
+        let ersatz = match zeichen {
+            'ä' => "ae",
+            'ö' => "oe",
+            'ü' => "ue",
+            'ß' => "ss",
+            'a'..='z' | '0'..='9' => {
+                schluessel.push(zeichen);
+                continue;
+            }
+            _ => "-",
+        };
+        if !(ersatz == "-" && schluessel.ends_with('-')) {
+            schluessel.push_str(ersatz);
+        }
+    }
+    let schluessel = schluessel.trim_matches('-');
+    if schluessel.is_empty() {
+        "theme".to_owned()
+    } else {
+        schluessel.to_owned()
+    }
+}
+
+/// Ein Feld eines Themes (SPEC 7.1), wie der Theme-Editor es ändert.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Feld {
+    Name,
+    Schrift,
+    Fokus,
+    KurzePause,
+    LangePause,
+    Hintergrund,
+    Vordergrund,
+    Gedaempft,
+    Bild,
+    TrayZeichen,
+}
+
+impl Feld {
+    pub fn schluessel(self) -> &'static str {
+        match self {
+            Feld::Name => "name",
+            Feld::Schrift => "schrift",
+            Feld::Fokus => "fokus",
+            Feld::KurzePause => "kurze_pause",
+            Feld::LangePause => "lange_pause",
+            Feld::Hintergrund => "hintergrund",
+            Feld::Vordergrund => "vordergrund",
+            Feld::Gedaempft => "gedaempft",
+            Feld::Bild => "bild",
+            Feld::TrayZeichen => "tray_zeichen",
+        }
+    }
+}
+
+/// Ein neuer Wert für ein [`Feld`]: Farben für die Farbfelder, die Schrift für `schrift`,
+/// Text für `name`, `bild` (Dateiname relativ zur Theme-Datei) und `tray_zeichen`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Wert {
+    Text(String),
+    Farbe(Farbe),
+    Schrift(Schrift),
+}
+
+impl Wert {
+    /// Wie der Wert in die Datei kommt: `hintergrund` als `#RRGGBBAA`, die anderen Farben
+    /// als `#RRGGBB`, Hex in Großbuchstaben.
+    fn als_toml(&self, feld: Feld) -> toml_edit::Value {
+        match self {
+            Wert::Text(t) => t.as_str().into(),
+            Wert::Schrift(s) => schrift_schluessel(*s).into(),
+            Wert::Farbe(f) if feld == Feld::Hintergrund => {
+                format!("#{:02X}{:02X}{:02X}{:02X}", f.r, f.g, f.b, f.a).into()
+            }
+            Wert::Farbe(f) => format!("#{:02X}{:02X}{:02X}", f.r, f.g, f.b).into(),
+        }
+    }
+}
+
+pub fn schrift_schluessel(schrift: Schrift) -> &'static str {
+    match schrift {
+        Schrift::Ubuntu => "ubuntu",
+        Schrift::Inter => "inter",
+        Schrift::JetbrainsMono => "jetbrains_mono",
+    }
+}
+
+/// Setzt ein Feld im Text einer Theme-Datei (`None` löscht es). Kommentare, Reihenfolge und
+/// Formatierung bleiben. `Err` bei einem Syntaxfehler: In eine kaputte Datei wird nie geschrieben.
+pub fn feld_setzen(text: &str, feld: Feld, wert: Option<Wert>) -> Result<String, Fehler> {
+    let mut dokument: DocumentMut = text.parse().map_err(|e| Fehler {
+        zeile: fehlerzeile(text, &e),
+    })?;
+    let schluessel = feld.schluessel();
+    match wert {
+        Some(wert) => {
+            let mut neu = wert.als_toml(feld);
+            match dokument
+                .get_mut(schluessel)
+                .and_then(toml_edit::Item::as_value_mut)
+            {
+                Some(alt) => {
+                    *neu.decor_mut() = alt.decor().clone();
+                    *alt = neu;
+                }
+                None => ergaenzen(&mut dokument, schluessel, neu),
+            }
+        }
+        None => entfernen(&mut dokument, schluessel),
+    }
+    Ok(dokument.to_string())
+}
+
+/// Kopie eines eingebauten Themes: eine vollständige, kommentierte Datei wie `tomate.toml`,
+/// `bild` und `tray_zeichen` auskommentiert (SPEC 7.7).
+pub fn kopie_eingebaut(theme: &Theme, name: &str) -> String {
+    let wert = |feld: Feld, wert: Wert| wert.als_toml(feld).decorated("", "").to_string();
+    let farbe = |feld: Feld, f: Farbe| wert(feld, Wert::Farbe(f));
+    let f = &theme.farben;
+    let kopf: String = name.chars().filter(|z| !z.is_control()).collect();
+    format!(
+        r##"# Theme „{kopf}“ – Rusty Pomodoro Overlay
+# Ein eigenes Theme: Du kannst es hier oder im Einstellungsfenster (Aussehen) ändern.
+# Fehlt ein Feld, gilt der Wert aus „Dunkel“.
+# Farben als "#RRGGBB"; nur beim Hintergrund zählt "#RRGGBBAA" (AA = Deckkraft).
+
+# Name im Menü Theme ▸
+name = {name}
+
+# Schrift für Zeit und Phasenwort: "ubuntu", "inter" oder "jetbrains_mono"
+schrift = {schrift}
+
+# Akzentfarben je Phase (Phasenwort, Balken, Ring, Aufblinken, Tray-Icon)
+fokus = {fokus}
+kurze_pause = {kurze_pause}
+lange_pause = {lange_pause}
+
+# Fläche des Overlays mit Deckkraft (gilt auch für das Bild)
+hintergrund = {hintergrund}
+
+# Zeit, volle Zyklus-Punkte, Symbole
+vordergrund = {vordergrund}
+
+# leere Zyklus-Punkte, Spur des Balkens
+gedaempft = {gedaempft}
+
+# Hintergrundbild (JPG oder PNG) neben dieser Datei
+# bild = "bild.jpg"
+
+# Ein Zeichen im Tray statt des Kreises, einfarbig in der Akzentfarbe
+# tray_zeichen = "★"
+"##,
+        name = wert(Feld::Name, Wert::Text(name.to_owned())),
+        schrift = wert(Feld::Schrift, Wert::Schrift(theme.schrift)),
+        fokus = farbe(Feld::Fokus, f.fokus),
+        kurze_pause = farbe(Feld::KurzePause, f.kurze_pause),
+        lange_pause = farbe(Feld::LangePause, f.lange_pause),
+        hintergrund = farbe(Feld::Hintergrund, f.hintergrund),
+        vordergrund = farbe(Feld::Vordergrund, f.vordergrund),
+        gedaempft = farbe(Feld::Gedaempft, f.gedaempft),
+    )
+}
+
+/// Kopie eines eigenen Themes: der Dateitext unverändert, nur `name` neu (SPEC 7.7).
+pub fn kopie_eigen(text: &str, name: &str) -> Result<String, Fehler> {
+    feld_setzen(text, Feld::Name, Some(Wert::Text(name.to_owned())))
+}
+
+/// Ergänzt einen Schlüssel. Steht am Dateiende `# <schlüssel> = …` (wie in einer Kopie
+/// eines eingebauten Themes), tritt er an diese Stelle; sonst kommt er ans Ende, unter
+/// die Kommentare am Dateiende.
+fn ergaenzen(dokument: &mut DocumentMut, schluessel: &str, wert: toml_edit::Value) {
+    let anhang = dokument.trailing().as_str().unwrap_or("").to_owned();
+    let mut start = 0;
+    let (davor, danach) = loop {
+        let Some(zeile) = anhang[start..].split_inclusive('\n').next() else {
+            break (anhang.as_str(), "");
+        };
+        let ende = start + zeile.len();
+        let auskommentiert = zeile
+            .trim_start()
+            .strip_prefix('#')
+            .map(str::trim_start)
+            .and_then(|z| z.strip_prefix(schluessel))
+            .is_some_and(|z| z.trim_start().starts_with('='));
+        if auskommentiert {
+            break (&anhang[..start], &anhang[ende..]);
+        }
+        start = ende;
+    };
+    let (davor, danach) = (davor.to_owned(), danach.to_owned());
+    dokument.set_trailing(danach);
+    dokument.insert(schluessel, toml_edit::Item::Value(wert));
+    if let Some(mut schluessel) = dokument.as_table_mut().key_mut(schluessel) {
+        schluessel.leaf_decor_mut().set_prefix(davor);
+    }
+}
+
+/// Entfernt einen Schlüssel; die Kommentare darüber wandern zum nächsten Schlüssel
+/// bzw. ans Dateiende.
+fn entfernen(dokument: &mut DocumentMut, schluessel: &str) {
+    let tabelle = dokument.as_table();
+    let Some(stelle) = tabelle.iter().position(|(s, _)| s == schluessel) else {
+        return;
+    };
+    let kommentar = tabelle
+        .key(schluessel)
+        .and_then(|k| k.leaf_decor().prefix())
+        .and_then(|p| p.as_str())
+        .unwrap_or("")
+        .to_owned();
+    dokument.remove(schluessel);
+    let naechster = dokument.as_table_mut().iter_mut().nth(stelle);
+    match naechster {
+        Some((mut naechster, _)) => {
+            let alt = naechster
+                .leaf_decor()
+                .prefix()
+                .and_then(|p| p.as_str())
+                .unwrap_or("")
+                .to_owned();
+            naechster.leaf_decor_mut().set_prefix(kommentar + &alt);
+        }
+        None => {
+            let alt = dokument.trailing().as_str().unwrap_or("").to_owned();
+            dokument.set_trailing(kommentar + &alt);
+        }
+    }
+}
+
+/// Prozent (0–100) → Alphakanal: `round(p × 255 / 100)` (SPEC 7.7).
+pub fn deckkraft_zu_alpha(prozent: u8) -> u8 {
+    ((u32::from(prozent.min(100)) * 255 + 50) / 100) as u8
+}
+
+/// Alphakanal → Prozent: `round(a × 100 / 255)` (SPEC 7.7).
+pub fn alpha_zu_deckkraft(alpha: u8) -> u8 {
+    ((u32::from(alpha) * 100 + 127) / 255) as u8
+}
+
+/// Warum ein Name im Theme-Editor nicht gilt (SPEC 7.7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Namensproblem {
+    Fehlt,
+    Vergeben,
+}
+
+/// Prüft einen Namen gegen die eingebauten und die eigenen Themes, ohne Beachtung der
+/// Groß-/Kleinschreibung. `eigener`: beim Umbenennen der Schlüssel des Themes selbst
+/// (es zählt nicht mit); `None` beim Kopieren, dann darf auch der aus dem Namen
+/// abgeleitete Schlüssel nicht vergeben sein (Datei vorhanden, auch kaputt).
+pub fn name_pruefen(
+    name: &str,
+    eigener: Option<&str>,
+    themes: &[Themeeintrag],
+) -> Option<Namensproblem> {
+    let name = name.trim().to_lowercase();
+    if name.is_empty() {
+        return Some(Namensproblem::Fehlt);
+    }
+    let gleich = |s: &str| s.to_lowercase() == name;
+    let eingebaut = eingebaute().iter().any(|(_, t)| gleich(&t.name));
+    let eigen = themes.iter().any(|t| {
+        !eigener.is_some_and(|e| e.eq_ignore_ascii_case(&t.schluessel)) && gleich(&t.name)
+    });
+    let schluessel_vergeben = eigener.is_none() && {
+        let schluessel = schluessel_aus_name(&name);
+        eingebaute().iter().any(|(s, _)| *s == schluessel)
+            || themes
+                .iter()
+                .any(|t| t.schluessel.eq_ignore_ascii_case(&schluessel))
+    };
+    (eingebaut || eigen || schluessel_vergeben).then_some(Namensproblem::Vergeben)
 }
 
 /// 1-basierte Zeile, in der `toml_edit` den Fehler gefunden hat.
@@ -342,17 +660,24 @@ farbe = "#FFFFFF"
         assert_eq!(theme.farben, dunkel.farben);
         assert_eq!(theme.bild, None);
         assert_eq!(theme.tray_zeichen, None);
+        let warnungen: Vec<_> = warnungen
+            .iter()
+            .map(|w| match w {
+                Warnung::Ungueltig { .. } => w.feld().to_owned(),
+                Warnung::Unbekannt(feld) => format!("unbekannt {feld}"),
+            })
+            .collect();
         assert_eq!(
             warnungen,
             vec![
-                Warnung::Ungueltig("schrift".into()),
-                Warnung::Ungueltig("fokus".into()),
-                Warnung::Ungueltig("kurze_pause".into()),
-                Warnung::Ungueltig("lange_pause".into()),
-                Warnung::Ungueltig("hintergrund".into()),
-                Warnung::Ungueltig("bild".into()),
-                Warnung::Ungueltig("tray_zeichen".into()),
-                Warnung::Unbekannt("farbe".into()),
+                "schrift".to_owned(),
+                "fokus".to_owned(),
+                "kurze_pause".to_owned(),
+                "lange_pause".to_owned(),
+                "hintergrund".to_owned(),
+                "bild".to_owned(),
+                "tray_zeichen".to_owned(),
+                "unbekannt farbe".to_owned(),
             ]
         );
     }
@@ -418,5 +743,298 @@ farbe = "#FFFFFF"
                 ("pipboy", "Pip-Boy", Themezustand::Gueltig),
             ]
         );
+    }
+
+    #[test]
+    fn schluessel_aus_name_folgt_der_regel_aus_7_7() {
+        assert_eq!(schluessel_aus_name("Meine Tomate!"), "meine-tomate");
+        assert_eq!(
+            schluessel_aus_name("Grüße aus Köln, Bärbel"),
+            "gruesse-aus-koeln-baerbel"
+        );
+        assert_eq!(schluessel_aus_name("ÄÖÜ"), "aeoeue");
+        assert_eq!(schluessel_aus_name("--a  ++  b--"), "a-b");
+        assert_eq!(schluessel_aus_name("Dunkel Kopie 2"), "dunkel-kopie-2");
+        assert_eq!(schluessel_aus_name("☢ é!"), "theme");
+        assert_eq!(schluessel_aus_name(""), "theme");
+    }
+
+    fn eintraege() -> Vec<Themeeintrag> {
+        let eintrag = |schluessel: &str, name: &str, zustand| Themeeintrag {
+            schluessel: schluessel.into(),
+            name: name.into(),
+            zustand,
+            bild_fehlt: false,
+        };
+        vec![
+            eintrag("tomate", "Tomate", Themezustand::Gueltig),
+            eintrag("kaputt", "kaputt", Themezustand::Syntaxfehler { zeile: 2 }),
+            eintrag("alter-name", "Neuer Name", Themezustand::Gueltig),
+        ]
+    }
+
+    #[test]
+    fn umbenennen_prueft_namen_ohne_gross_und_kleinschreibung_ausser_dem_eigenen() {
+        let themes = eintraege();
+        let pruefen = |name| name_pruefen(name, Some("tomate"), &themes);
+
+        assert_eq!(pruefen("Tomate"), None, "der eigene Name");
+        assert_eq!(pruefen("TOMATE rot"), None);
+        assert_eq!(pruefen(""), Some(Namensproblem::Fehlt));
+        assert_eq!(pruefen("   "), Some(Namensproblem::Fehlt));
+        assert_eq!(pruefen("dunkel"), Some(Namensproblem::Vergeben));
+        assert_eq!(pruefen("HELL"), Some(Namensproblem::Vergeben));
+        assert_eq!(pruefen("neuer name"), Some(Namensproblem::Vergeben));
+        assert_eq!(pruefen("Kaputt"), Some(Namensproblem::Vergeben));
+        assert_eq!(
+            pruefen("alter name"),
+            None,
+            "Schlüssel zählt beim Umbenennen nicht"
+        );
+    }
+
+    #[test]
+    fn kopieren_prueft_auch_den_abgeleiteten_schluessel() {
+        let themes = eintraege();
+        let pruefen = |name| name_pruefen(name, None, &themes);
+
+        assert_eq!(pruefen("Tomate Kopie"), None);
+        assert_eq!(pruefen(""), Some(Namensproblem::Fehlt));
+        assert_eq!(pruefen("tomate"), Some(Namensproblem::Vergeben));
+        assert_eq!(
+            pruefen("Dunkel!"),
+            Some(Namensproblem::Vergeben),
+            "Schlüssel dunkel"
+        );
+        assert_eq!(
+            pruefen("Alter Name"),
+            Some(Namensproblem::Vergeben),
+            "Datei vorhanden"
+        );
+        assert_eq!(
+            pruefen("KAPUTT!!"),
+            Some(Namensproblem::Vergeben),
+            "auch kaputt"
+        );
+    }
+
+    #[test]
+    fn deckkraft_und_alpha_rechnen_wie_in_7_7() {
+        assert_eq!(deckkraft_zu_alpha(0), 0);
+        assert_eq!(deckkraft_zu_alpha(85), 0xD9);
+        assert_eq!(deckkraft_zu_alpha(100), 255);
+        assert_eq!(alpha_zu_deckkraft(0), 0);
+        assert_eq!(alpha_zu_deckkraft(0xD9), 85);
+        assert_eq!(alpha_zu_deckkraft(0xE6), 90);
+        assert_eq!(alpha_zu_deckkraft(255), 100);
+    }
+
+    const PROBE: &str = r##"# Kopf
+name = "Probe"
+
+# Akzent
+fokus = "#f2553a"        # tomatenrot
+hintergrund = "#13221AD9"
+vordergrund = "#EAF5E4"
+"##;
+
+    #[test]
+    fn feld_setzen_ersetzt_den_wert_und_behaelt_kommentare() {
+        let text = feld_setzen(
+            PROBE,
+            Feld::Fokus,
+            Some(Wert::Farbe(Farbe::rgb(0xAB, 0x0C, 0xEF))),
+        );
+        let text = feld_setzen(
+            &text.unwrap(),
+            Feld::Hintergrund,
+            Some(Wert::Farbe(Farbe::rgba(1, 2, 3, 0xFF))),
+        );
+        let text = feld_setzen(
+            &text.unwrap(),
+            Feld::Vordergrund,
+            Some(Wert::Farbe(Farbe::rgba(0, 0, 0, 0x10))),
+        );
+        let text = feld_setzen(
+            &text.unwrap(),
+            Feld::Name,
+            Some(Wert::Text("Sag \"Hallo\"".into())),
+        );
+
+        assert_eq!(
+            text.unwrap(),
+            r##"# Kopf
+name = 'Sag "Hallo"'
+
+# Akzent
+fokus = "#AB0CEF"        # tomatenrot
+hintergrund = "#010203FF"
+vordergrund = "#000000"
+"##
+        );
+    }
+
+    const MIT_VORLAGE: &str = r##"name = "Probe"
+
+# Hintergrundbild
+# bild = "bild.jpg"
+
+# Tray
+# tray_zeichen = "★"
+"##;
+
+    #[test]
+    fn feld_setzen_ergaenzt_an_der_auskommentierten_zeile_sonst_am_ende() {
+        let text = feld_setzen(MIT_VORLAGE, Feld::Bild, Some(Wert::Text("foto.jpg".into())));
+        let text = feld_setzen(
+            &text.unwrap(),
+            Feld::Schrift,
+            Some(Wert::Schrift(Schrift::JetbrainsMono)),
+        );
+
+        assert_eq!(
+            text.unwrap(),
+            r##"name = "Probe"
+
+# Hintergrundbild
+bild = "foto.jpg"
+
+# Tray
+# tray_zeichen = "★"
+schrift = "jetbrains_mono"
+"##
+        );
+    }
+
+    #[test]
+    fn feld_setzen_mit_none_loescht_das_feld_und_behaelt_den_kommentar_darueber() {
+        let text = r##"name = "Probe"
+
+# Hintergrundbild
+bild = "foto.jpg"
+
+# Tray
+tray_zeichen = "★"
+"##;
+        let text = feld_setzen(text, Feld::Bild, None).unwrap();
+        assert_eq!(
+            text,
+            r##"name = "Probe"
+
+# Hintergrundbild
+
+# Tray
+tray_zeichen = "★"
+"##
+        );
+        let text = feld_setzen(&text, Feld::TrayZeichen, None).unwrap();
+        assert_eq!(
+            text,
+            r##"name = "Probe"
+
+# Hintergrundbild
+
+# Tray
+"##
+        );
+        assert_eq!(
+            feld_setzen(&text, Feld::Bild, None).unwrap(),
+            text,
+            "fehlt schon"
+        );
+    }
+
+    #[test]
+    fn feld_setzen_verweigert_eine_kaputte_datei() {
+        assert_eq!(
+            feld_setzen(
+                "name = \"a\"
+fokus = 
+",
+                Feld::Fokus,
+                None
+            ),
+            Err(Fehler { zeile: 2 })
+        );
+    }
+
+    #[test]
+    fn kopie_eigen_ersetzt_nur_den_namen_und_behaelt_alles_andere() {
+        let quelle = include_str!("../assets/tomate.toml");
+        let kopie = kopie_eigen(quelle, "Tomate Kopie").unwrap();
+
+        assert_eq!(
+            kopie,
+            quelle.replace("name = \"Tomate\"", "name = \"Tomate Kopie\"")
+        );
+    }
+
+    #[test]
+    fn kopie_eigen_ergaenzt_einen_fehlenden_namen() {
+        let kopie = kopie_eigen(
+            "# nur Fokus
+fokus = \"#33FF66\"
+",
+            "Grün",
+        )
+        .unwrap();
+
+        assert_eq!(
+            kopie,
+            "# nur Fokus
+fokus = \"#33FF66\"
+name = \"Grün\"
+"
+        );
+    }
+
+    #[test]
+    fn kopie_eingebaut_liest_sich_ohne_warnung_zum_selben_theme() {
+        for (_, eingebaut) in eingebaute() {
+            let name = format!("{} Kopie", eingebaut.name);
+            let text = kopie_eingebaut(&eingebaut, &name);
+
+            let (gelesen, warnungen) = lesen(&text, &datei()).unwrap();
+            assert_eq!(warnungen, vec![]);
+            assert_eq!(
+                gelesen,
+                Theme {
+                    name: name.clone(),
+                    ..eingebaut
+                }
+            );
+            assert!(text.starts_with(&format!(
+                "# Theme „{name}“ – Rusty Pomodoro Overlay
+"
+            )));
+            let zeilen: Vec<_> = text.lines().collect();
+            assert!(zeilen.contains(&"# bild = \"bild.jpg\""), "{text}");
+            assert!(zeilen.contains(&"# tray_zeichen = \"★\""), "{text}");
+        }
+    }
+
+    #[test]
+    fn ungueltige_werte_nennen_feld_wert_und_grund() {
+        let text = r##"
+fokus = "#GGG"
+kurze_pause = 5
+schrift = "comic_sans"
+bild = 3
+farbe = "#FFFFFF"
+"##;
+        let (_, warnungen) = lesen(text, &datei()).unwrap();
+
+        let texte: Vec<_> = warnungen.iter().map(Warnung::text).collect();
+        assert_eq!(
+            texte,
+            vec![
+                "fokus: \"#GGG\" ist keine Farbe",
+                "kurze_pause: 5 ist keine Farbe",
+                "schrift: \"comic_sans\" ist keine Schrift",
+                "bild: 3 ist kein Text",
+                "unbekanntes Feld farbe",
+            ]
+        );
+        assert_eq!(warnungen[0].feld(), "fokus");
     }
 }

@@ -57,6 +57,15 @@ hintergrund = "#000000CC"
 - `bild`: JPG oder PNG, relativ zur Theme-Datei. Es füllt das Overlay und wird mittig beschnitten.
 - `tray_zeichen`: genau ein Unicode-Zeichen, einfarbig in der Farbe der Phase. Lässt es sich nicht darstellen (z. B. 👍🏽 oder 👨‍💻), zeigt das Tray-Icon einen Kreis.
 
+### Theme-Editor
+
+Im Einstellungsfenster unter *Aussehen* lassen sich alle Felder des aktiven eigenen Themes ändern: Name, Schrift, Farben, Deckkraft, Bild und Tray-Zeichen. Das Overlay zeigt jede Änderung sofort. In die Datei schreibt die App etwa eine Sekunde nach der letzten Änderung, beim Schließen des Fensters und beim Beenden. Kommentare in der Datei bleiben dabei erhalten.
+
+- *Dunkel* und *Hell* sind nicht änderbar. **Als eigenes Theme kopieren** legt eine Kopie im Theme-Ordner an und macht sie zum aktiven Theme. Das geht mit jedem Theme. Der Dateiname kommt aus dem Namen („Meine Tomate!“ → `meine-tomate.toml`).
+- *Bild wählen …* kopiert das Bild in den Theme-Ordner. Gibt es dort schon eine andere Datei mit demselben Namen, wird hochgezählt (`foto-2.jpg`). ✕ entfernt nur den Eintrag, die Bilddatei bleibt liegen.
+- Ein ungültiger Wert in der Datei steht mit ⚠ neben dem Feld. Eine Änderung im Editor ersetzt ihn.
+- Gelöscht wird ein Theme im Explorer.
+
 ## iGPU bevorzugen
 
 Auf Laptops mit zwei Grafikkarten (z. B. Intel + NVIDIA) muss die App auf der **integrierten Grafik** laufen, sonst ist der Hintergrund des Overlays **nicht durchsichtig**, sondern deckend. Auf der dedizierten Grafikkarte geht der Alphakanal verloren; das ist eine Grenze von OpenGL auf solchen Laptops. Nebenbei braucht die App auf der integrierten Grafik deutlich weniger Arbeitsspeicher (gemessen etwa 94 MB statt 168 MB). So stellt man das ein:

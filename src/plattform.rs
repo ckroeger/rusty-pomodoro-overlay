@@ -2,7 +2,7 @@
 //! ohne Traits. Rechtecke in physischen Pixeln des virtuellen Bildschirms.
 
 use std::ffi::c_void;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::Foundation::{
@@ -21,6 +21,10 @@ use windows_sys::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NO
 use windows_sys::Win32::System::Threading::{
     CreateEventW, CreateMutexW, EVENT_MODIFY_STATE, OpenEventW, SetEvent, WaitForSingleObject,
 };
+use windows_sys::Win32::UI::Controls::Dialogs::{
+    GetOpenFileNameW, OFN_EXPLORER, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR,
+    OFN_PATHMUSTEXIST, OPENFILENAMEW,
+};
 use windows_sys::Win32::UI::HiDpi::{GetDpiForSystem, GetDpiForWindow, GetSystemMetricsForDpi};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON,
@@ -30,14 +34,15 @@ use windows_sys::Win32::UI::Shell::{
     SHQueryUserNotificationState, SetWindowSubclass, ShellExecuteW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, GetWindowRect, HWND_NOTOPMOST, HWND_TOPMOST,
-    IsWindowVisible, MB_ICONERROR, MB_OK, MessageBoxW, SM_CXSMICON, STYLESTRUCT, SW_HIDE,
-    SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, ShowWindow, WM_ENDSESSION, WM_STYLECHANGING,
-    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW, WS_SYSMENU,
+    GWL_EXSTYLE, GWL_STYLE, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, HWND_NOTOPMOST,
+    HWND_TOPMOST, IsWindowVisible, MB_ICONERROR, MB_OK, MessageBoxW, SM_CXSMICON, STYLESTRUCT,
+    SW_HIDE, SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, ShowWindow, WM_ENDSESSION,
+    WM_STYLECHANGING, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW, WS_SYSMENU,
 };
 
 use crate::einstellungsdatei::Sicherung;
+use crate::themeordner::Themesicherung;
 
 const MUTEX_NAME: &str = r"Local\rusty_pomodoro_overlay";
 const EVENT_NAME: &str = r"Local\rusty_pomodoro_overlay_zeigen";
@@ -382,6 +387,33 @@ pub fn oeffnen(pfad: &Path, verb: &str) -> bool {
     ergebnis as isize > 32
 }
 
+/// Der Windows-Dialog „Öffnen“ für *Bild wählen …* (SPEC 7.7), mit dem Filter
+/// `Bilder (*.jpg;*.jpeg;*.png)`. Besitzer ist das Fenster im Vordergrund, also das
+/// Einstellungsfenster, in dem gerade geklickt wurde. Solange er offen ist, steht die
+/// Event-Loop. `None` bei Abbruch.
+pub fn bild_waehlen() -> Option<PathBuf> {
+    let filter: Vec<u16> = "Bilder (*.jpg;*.jpeg;*.png) *.jpg;*.jpeg;*.png  "
+        .encode_utf16()
+        .collect();
+    let titel = breit("Bild wählen");
+    let mut datei = vec![0u16; 32 * 1024];
+    let mut dialog: OPENFILENAMEW = unsafe { std::mem::zeroed() };
+    dialog.lStructSize = std::mem::size_of::<OPENFILENAMEW>() as u32;
+    dialog.hwndOwner = unsafe { GetForegroundWindow() };
+    dialog.lpstrFilter = filter.as_ptr();
+    dialog.nFilterIndex = 1;
+    dialog.lpstrFile = datei.as_mut_ptr();
+    dialog.nMaxFile = datei.len() as u32;
+    dialog.lpstrTitle = titel.as_ptr();
+    dialog.Flags =
+        OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
+    if unsafe { GetOpenFileNameW(&mut dialog) } == 0 {
+        return None;
+    }
+    let laenge = datei.iter().position(|&z| z == 0).unwrap_or(datei.len());
+    Some(PathBuf::from(String::from_utf16_lossy(&datei[..laenge])))
+}
+
 /// Fehlermeldung als MessageBox (nur bei Absturz und Startfehler).
 pub fn meldung(text: &str) {
     unsafe {
@@ -396,11 +428,11 @@ pub fn meldung(text: &str) {
 
 // --- Unterklasse der Fensterprozedur --------------------------------------------------
 
-/// Hängt sich an die Fensterprozedur: hält den Werkzeugfenster-Stil fest und sichert die
-/// Einstellungen bei `WM_ENDSESSION` (SPEC 10.4).
-pub fn unterklasse_anhaengen(hwnd: HWND, sicherung: Sicherung) {
+/// Hängt sich an die Fensterprozedur: hält den Werkzeugfenster-Stil fest und sichert
+/// Einstellungen und Themes bei `WM_ENDSESSION` (SPEC 10.4).
+pub fn unterklasse_anhaengen(hwnd: HWND, sicherung: Sicherung, themes: Themesicherung) {
     // Lebt bis zum Prozessende (absichtlich nie freigegeben).
-    let zeiger = Box::into_raw(Box::new(sicherung));
+    let zeiger = Box::into_raw(Box::new((sicherung, themes)));
     unsafe { SetWindowSubclass(hwnd, Some(unterklasse), 1, zeiger as usize) };
 }
 
@@ -422,8 +454,9 @@ unsafe extern "system" fn unterklasse(
             stil.styleNew &= !WS_SYSMENU;
         }
         WM_ENDSESSION if wparam != 0 => {
-            let sicherung = unsafe { &*(daten as *const Sicherung) };
+            let (sicherung, themes) = unsafe { &*(daten as *const (Sicherung, Themesicherung)) };
             sicherung.sichern();
+            themes.sichern();
         }
         _ => {}
     }

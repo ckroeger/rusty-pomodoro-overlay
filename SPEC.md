@@ -1015,7 +1015,7 @@ Nichts ist signiert. Nicht vorgesehen: winget (später gewünscht, kann auf dens
 
 ### 14.2 Build-Pipeline *(ab v1.3.0)*
 
-GitHub Actions, eine Datei `.github/workflows/build.yml`, ein Job auf `windows-latest`. Rust **stable**, wie der Runner es mitbringt, keine feste Version.
+GitHub Actions, eine Datei `.github/workflows/build.yml`, ein Job auf `windows-latest`. Rust **stable**, wie der Runner es mitbringt, keine feste Version. Abhängigkeiten und Build-Ergebnisse zwischengespeichert mit `Swatinem/rust-cache`.
 
 **Auslöser:** Push auf `main`, Pull Request gegen `main`, Handstart (`workflow_dispatch`), Push eines Tags `v*`.
 
@@ -1028,7 +1028,7 @@ GitHub Actions, eine Datei `.github/workflows/build.yml`, ein Job auf `windows-l
 5. `cargo test` (enthält `tests/zeilenenden.rs` und ab v1.5.0 den Abgleich mit der Referenz, Abschnitt 13.1)
 6. `cargo build --release`
 7. Größe: `target\release\rusty-pomodoro-overlay.exe` kleiner als 7 000 000 Byte, sonst Abbruch mit der Ist-Größe in der Meldung.
-8. `cargo tree -d` enthält weder `skrifa` noch `vello_cpu`, sonst Abbruch.
+8. `cargo tree -d` führt weder `skrifa` noch `vello_cpu` als doppelte Crate (Zeile ohne Einrückung), sonst Abbruch. Im umgekehrten Baum darunter dürfen sie stehen (`vello_cpu` nutzt ein doppeltes Crate).
 9. `cargo audit` (RustSec, `cargo-audit` per `taiki-e/install-action`): Eine bekannte Lücke ist nur eine **Warnung**, außer im **Tag-Lauf**: Dort bricht sie ab. „Unmaintained“-Hinweise bleiben überall Warnungen.
 10. *(ab v1.4.0)* Installer bauen (Abschnitt 14.4): `iscc /DAppVersion=<version> installer\rusty-pomodoro-overlay.iss`, Ergebnis `rusty-pomodoro-overlay-setup.exe`. Inno Setup ist auf `windows-latest` vorinstalliert.
 11. *Ohne Tag:* Workflow-Artefakt mit der Release-Exe (Version `0.0.0-dev`) und ab v1.4.0 dem Installer, **7 Tage** aufbewahrt, ohne SBOM.

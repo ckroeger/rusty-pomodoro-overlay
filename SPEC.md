@@ -15,9 +15,9 @@ Gebaut wird in dieser Reihenfolge, jede Version auf der vorigen. Zu jeder Versio
 | Version | Inhalt | Abschnitte |
 |---|---|---|
 | v1.0.0 | Overlay, Ablauf, Tray-Menü, Themes als Dateien, Einstellungsdatei und -fenster, Autostart | alle ohne Zusatz |
-| v1.1.0 | **Theme-Editor** im Einstellungsfenster: alle Felder eines eigenen Themes ändern, jedes Theme als eigenes Theme kopieren, Bild wählen | 2.2, 7.2, 7.3, 7.7, 8.5, 9, 10.4, 11.1, 11.3, 11.7, 12.1 |
+| v1.1.0 | **Theme-Editor** im Einstellungsfenster: alle Felder eines eigenen Themes ändern, jedes Theme als eigenes Theme kopieren, Bild wählen. Größengrenze der Exe 7 MB | 2.1, 2.2, 7.2, 7.3, 7.7, 8.5, 9, 10.4, 11.1, 11.3, 11.7, 12.1 |
 | v1.1.1 | Update auf `tray-icon` 0.27 / `muda` 0.22 (behebt einen dauerhaft laufenden 15-ms-Timer nach dem Überfahren des Tray-Icons), Rust ab 1.92 | 2.1, 2.2, 11.6 |
-| v1.2.0 | **Beispiel-Theme** *Tomate*: Die App legt es an, wenn sie beim Start den Theme-Ordner anlegt. Größengrenze der Exe 7 MB | 2.1, 2.3, 7.3, 8.1, 9, 10.1, 11.1, 11.3, 12.1 |
+| v1.2.0 | **Beispiel-Theme** *Tomate*: Die App legt es an, wenn sie beim Start den Theme-Ordner anlegt | 2.1, 2.3, 7.3, 8.1, 9, 10.1, 11.1, 11.3, 12.1 |
 | v1.3.0 | **Build-Pipeline** auf GitHub Actions, Release-Entwürfe per Tag, Version nur noch aus dem Tag (`main` trägt `0.0.0-dev`) | 1, 2.1, 11.1, 14.1–14.3 |
 | v1.3.1 | **App-Icon** in Exe, Fenstern und VERSIONINFO, Windows SDK als Build-Voraussetzung | 2.1–2.4, 8.5, 11.1, 12.1 |
 | v1.4.0 | **Windows-Installer** (Inno Setup, pro Benutzer, ohne Admin) als Anhang jedes Releases | 1, 10.3, 11.1, 12.1, 14.1–14.4 |
@@ -53,7 +53,7 @@ Ein persönlicher Pomodoro-Timer **nur für Windows 11**. Ein kleines, randloses
   panic = "abort"
   ```
 
-- Grenze für die Größe der Release-Exe: unter 6,5 MB (gemessene Summe der Spikes etwa 5,1 MB, dazu zwei Schriften mit zusammen etwa 0,6 MB). *(ab v1.2.0)* unter **7 MB** (v1.0.0 lag bei 6 484 992 B, es blieben nur etwa 17 KB Luft). *(ab v1.3.0)* Die Pipeline prüft die Grenze (Abschnitt 14.2).
+- Grenze für die Größe der Release-Exe: unter 6,5 MB (gemessene Summe der Spikes etwa 5,1 MB, dazu zwei Schriften mit zusammen etwa 0,6 MB). *(ab v1.1.0)* unter **7 MB**, also 7 000 000 Byte wie in der Pipeline (v1.0.0 lag bei 6 484 992 B, es blieben nur etwa 15 KB Luft; der Theme-Editor mit Farbwähler und Dialog „Öffnen“ bringt v1.1.0 auf 6 652 928 B). *(ab v1.3.0)* Die Pipeline prüft die Grenze (Abschnitt 14.2).
 - *(ab v1.1.1)* Mindest-Rust-Version 1.92: `rust-version = "1.92"` in `Cargo.toml`.
 - **Version:** bis v1.2.0 steht sie von Hand in `Cargo.toml`, getaggt wird `vX.Y.Z` von Hand. *(ab v1.3.0)* Das Tag ist die einzige Quelle: Auf `main` steht fest `version = "0.0.0-dev"`, lokale Builds zeigen also „0.0.0-dev“, nur der Tag-Lauf der Pipeline setzt die echte Version (Abschnitt 14.3). Die App zeigt sie wie bisher über `CARGO_PKG_VERSION` im Einstellungsfenster.
 - *(ab v1.3.1)* **Build-Voraussetzung Windows SDK:** `build.rs` bettet App-Icon und VERSIONINFO mit `winresource` ein (Abschnitt 2.4). Dafür braucht es `rc.exe` aus dem Windows SDK (bei Visual Studio Build Tools mit „Desktopentwicklung mit C++“ dabei). Fehlt es, **bricht der Build ab**, es gibt keinen Rückfall ohne Icon.
@@ -937,7 +937,7 @@ Auf echter Hardware (Windows 11, möglichst Hybrid-GPU) abhaken: vor dem Abschlu
 - [ ] *Mit Windows starten*: Eintrag im Task-Manager unter *Autostart-Apps*, nach Abmelden/Anmelden läuft die App.
 - [ ] Overlay verschieben und sofort abmelden: Position ist gespeichert.
 - [ ] Erzwungener Panic (Testbuild): `absturz.txt` und MessageBox.
-- [ ] Release-Build unter 6,5 MB (ab v1.2.0: 7 MB), `cargo tree -d` ohne doppelte `skrifa`/`vello_cpu`. Ab v1.3.0 prüft das die Pipeline (Abschnitt 14.2), der Punkt fällt weg.
+- [ ] Release-Build unter 6,5 MB (ab v1.1.0: 7 MB, jeweils dezimal), `cargo tree -d` ohne doppelte `skrifa`/`vello_cpu`. Ab v1.3.0 prüft das die Pipeline (Abschnitt 14.2), der Punkt fällt weg.
 
 #### Je Version
 

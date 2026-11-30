@@ -45,7 +45,12 @@ fn main() {
             // geschieht das ohne Fokus (SW_SHOWNOACTIVATE)
             .with_visible(false)
             .with_active(false)
-            .with_taskbar(false),
+            .with_taskbar(false)
+            // App-Icon statt des egui-Logos; das Einstellungsfenster erbt es (SPEC 2.4)
+            .with_icon(
+                eframe::icon_data::from_png_bytes(include_bytes!("../assets/app-icon-256.png"))
+                    .expect("eingebettetes App-Icon ist ein gültiges PNG"),
+            ),
         ..Default::default()
     };
     let ergebnis = eframe::run_native(

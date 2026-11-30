@@ -4,7 +4,7 @@ Ein persönlicher Pomodoro-Timer für **Windows 11**. Ein kleines, randloses Ove
 
 ## Bauen und installieren
 
-Voraussetzung ist Rust ab 1.92 mit dem Ziel `x86_64-pc-windows-msvc`.
+Voraussetzung ist Rust ab 1.92 mit dem Ziel `x86_64-pc-windows-msvc` und das Windows SDK (bei den Visual Studio Build Tools mit „Desktopentwicklung mit C++“ dabei). Ohne SDK bricht der Build ab, weil `build.rs` App-Icon und Versionsinfo einbettet.
 
 ```
 cargo install --path .

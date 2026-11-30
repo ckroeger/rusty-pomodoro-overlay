@@ -29,7 +29,7 @@ jobs:
       contents: write # Release-Entwurf im Tag-Lauf
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -107,7 +107,7 @@ jobs:
 
       - name: Workflow-Artefakt
         if: env.TAG_LAUF != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rusty-pomodoro-overlay
           path: ${{ env.EXE }}

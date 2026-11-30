@@ -20,7 +20,7 @@ Gebaut wird in dieser Reihenfolge, jede Version auf der vorigen. Zu jeder Versio
 | v1.2.0 | **Beispiel-Theme** *Tomate*: Die App legt es an, wenn sie beim Start den Theme-Ordner anlegt | 2.1, 2.3, 7.3, 8.1, 9, 10.1, 11.1, 11.3, 12.1 |
 | v1.3.0 | **Build-Pipeline** auf GitHub Actions, Release-Entwürfe per Tag, Version nur noch aus dem Tag (`main` trägt `0.0.0-dev`) | 1, 2.1, 11.1, 14.1–14.3 |
 | v1.3.1 | **App-Icon** in Exe, Fenstern und VERSIONINFO, Windows SDK als Build-Voraussetzung | 2.1–2.4, 8.5, 11.1, 12.1 |
-| v1.4.0 | **Windows-Installer** (Inno Setup, pro Benutzer, ohne Admin) als Anhang jedes Releases | 1, 10.3, 11.1, 12.1, 14.1–14.4 |
+| v1.4.0 | **Windows-Installer** (Inno Setup, pro Benutzer, ohne Admin) als Anhang jedes Releases; App trägt iGPU selbst ein | 1, 2.1, 10.3, 11.1, 12.1, 14.1–14.4 |
 | v1.5.0 | **GitHub Page** mit Doku und Theme-Tutorial auf Englisch und Deutsch, README schrumpft, zwei Links im Einstellungsfenster | 7.7, 8.5, 11.1, 11.7, 12, 13.1, 14.2, 14.5 |
 
 Hinweis zu v1.2.0: Das Beispiel-Theme kommt nur, wenn der Theme-Ordner beim Start fehlt. Wer schon einen Theme-Ordner hat, löscht ihn oder benennt ihn um, um *Tomate* zu bekommen.
@@ -57,6 +57,7 @@ Ein persönlicher Pomodoro-Timer **nur für Windows 11**. Ein kleines, randloses
 - *(ab v1.1.1)* Mindest-Rust-Version 1.92: `rust-version = "1.92"` in `Cargo.toml`.
 - **Version:** bis v1.2.0 steht sie von Hand in `Cargo.toml`, getaggt wird `vX.Y.Z` von Hand. *(ab v1.3.0)* Das Tag ist die einzige Quelle: Auf `main` steht fest `version = "0.0.0-dev"`, lokale Builds zeigen also „0.0.0-dev“, nur der Tag-Lauf der Pipeline setzt die echte Version (Abschnitt 14.3). Die App zeigt sie wie bisher über `CARGO_PKG_VERSION` im Einstellungsfenster.
 - *(ab v1.3.1)* **Build-Voraussetzung Windows SDK:** `build.rs` bettet App-Icon und VERSIONINFO mit `winresource` ein (Abschnitt 2.4). Dafür braucht es `rc.exe` aus dem Windows SDK (bei Visual Studio Build Tools mit „Desktopentwicklung mit C++“ dabei). Fehlt es, **bricht der Build ab**, es gibt keinen Rückfall ohne Icon.
+- *(ab v1.4.0)* **iGPU eintragen:** Gleich nach der Einzelinstanz-Prüfung und vor dem OpenGL-Kontext schreibt die App für den Pfad der laufenden Exe `GpuPreference=1;` (*Energiesparmodus*, derselbe Wert wie Einstellungen → Grafik) unter `HKCU\Software\Microsoft\DirectX\UserGpuPreferences`, **nur wenn für diesen Pfad noch kein Wert existiert**. Eine eigene Wahl bleibt also, auch *Hohe Leistung*. Fehler bleiben still. Grund: Ohne Eintrag wählt der Treiber auf Hybrid-Laptops für OpenGL die dGPU, und die Durchsicht geht verloren (Abschnitt 12.1). Gilt für alle Wege (Installer, portabel, `cargo install`, `cargo run`), weil jeder Pfad seinen eigenen Eintrag braucht.
 
 ### 2.2 Abhängigkeiten
 
@@ -829,7 +830,7 @@ Die Doku erklärt:
 - Installieren, Starten, Beenden über das Menü. Bis v1.3.1 nur `cargo install --path .`. *(ab v1.4.0)* in dieser Reihenfolge: **Installer** (empfohlen), **nur die Exe** (portabel, vom Release), **`cargo install --path .`** (aus dem Quelltext). Dazu die SmartScreen-Warnung, weil nichts signiert ist („Weitere Informationen“ → „Trotzdem ausführen“), und das Prüfen des Downloads mit `SHA256SUMS.txt` (`Get-FileHash`). Deinstallieren über *Apps & Features*; der Datenordner `%USERPROFILE%\.rusty_pomodoro_overlay\` bleibt und wird bei Bedarf von Hand gelöscht.
 - *(ab v1.3.1)* Bauen aus dem Quelltext braucht das **Windows SDK** (Abschnitt 2.1).
 - Ort der Einstellungsdatei und des Theme-Ordners, das Beispiel-Theme aus 7.3. *(ab v1.2.0)* *Tomate* statt `pipboy.toml`, mit dem Hinweis, dass es nur kommt, wenn der Theme-Ordner beim Start fehlt. *(ab v1.1.0)* Themes über den Theme-Editor ändern und kopieren.
-- **iGPU bevorzugen:** Auf Laptops mit zwei Grafikkarten ist das **nötig für die Durchsicht**: Auf der dGPU (gemessen: NVIDIA RTX A2000 mit Optimus, OpenGL) geht das Alpha pro Pixel verloren, der Hintergrund wird deckend. Das gilt auch für den Spike und ist eine Grenze von OpenGL auf Hybrid-GPUs (egui #4451), kein Fehler der App. Außerdem braucht die App auf der iGPU deutlich weniger RAM (gemessen ~94 MB statt ~168 MB). Weg: Einstellungen → System → Anzeige → Grafik → Exe hinzufügen → *Energiesparmodus*. Prüfen über die Zeile *Grafik* im Einstellungsfenster. Die App greift dafür nicht selbst ein. Der Eintrag hängt am Exe-Pfad, `cargo run` braucht einen eigenen.
+- **iGPU bevorzugen:** Auf Laptops mit zwei Grafikkarten ist das **nötig für die Durchsicht**: Auf der dGPU (gemessen: NVIDIA RTX A2000 mit Optimus, OpenGL) geht das Alpha pro Pixel verloren, der Hintergrund wird deckend. Das gilt auch für den Spike und ist eine Grenze von OpenGL auf Hybrid-GPUs (egui #4451), kein Fehler der App. Außerdem braucht die App auf der iGPU deutlich weniger RAM (gemessen ~94 MB statt ~168 MB). Weg: Einstellungen → System → Anzeige → Grafik → Exe hinzufügen → *Energiesparmodus*. Prüfen über die Zeile *Grafik* im Einstellungsfenster. Bis v1.3.1 greift die App dafür nicht selbst ein. *(ab v1.4.0)* Fehlt für den Pfad der Exe ein Eintrag, setzt die App selbst *Energiesparmodus* (Abschnitt 2.1); der Weg über die Einstellungen ist dann nur noch nötig, um eine Wahl zu ändern. Der Eintrag hängt am Exe-Pfad, `cargo run` bekommt einen eigenen.
 - **Autostart** zeigt auf die Exe, aus der er eingeschaltet wurde. Also in der installierten Version einschalten, nicht aus `cargo run` heraus.
 - **Pfade** in diesen Hinweisen: bis v1.3.1 `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe`. *(ab v1.4.0)* zuerst `%LOCALAPPDATA%\Programs\Rusty Pomodoro Overlay\rusty-pomodoro-overlay.exe` (Installer), dann der `cargo install`-Pfad.
 - Grenzen: *Bitte nicht stören* von Windows 11 wird nicht erkannt, nur Vollbild und Präsentation.
@@ -989,6 +990,7 @@ Auf echter Hardware (Windows 11, möglichst Hybrid-GPU) abhaken: vor dem Abschlu
 - [ ] *Apps & Features*: Name, Herausgeber `ckroeger`, Version, Icon, Link aufs Repo.
 - [ ] Update über eine ältere Version: gleicher Ordner, ein Eintrag, frühere Wahl bei „Mit Windows starten“ vorbelegt. Ältere über neuere geht ohne Warnung.
 - [ ] Deinstallieren: Programmordner und Verknüpfung weg, `Run`-Wert weg (auch wenn ihn die App statt des Setups gesetzt hat), `%USERPROFILE%\.rusty_pomodoro_overlay\` bleibt.
+- [ ] *(iGPU)* Nach der Installation zeigt die Zeile *Grafik* im Einstellungsfenster die iGPU, ohne Einstellungen → Grafik anzufassen; dort steht die installierte Exe mit *Energiesparmodus*. Ein vorher von Hand gesetztes *Hohe Leistung* bleibt. Nach dem Deinstallieren ist der Eintrag weg.
 - [ ] SmartScreen-Warnung erscheint wie in der Doku beschrieben, „Trotzdem ausführen“ geht.
 
 **v1.5.0 GitHub Page**
@@ -1071,6 +1073,7 @@ Technik **Inno Setup** (Vergleich in [Techniken für einen Windows-Installer](do
 **Deinstallieren**
 - Entfernt Programmordner und Startmenü-Verknüpfung vollständig.
 - Entfernt den `Run`-Wert **immer**, egal ob Setup oder App ihn gesetzt hat: `[Code]` mit `RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'RustyPomodoroOverlay')` in `CurUninstallStepChanged` bei `usUninstall`. Einträge mit `Tasks:` gelten nur bei gewählter Aufgabe und reichen dafür nicht.
+- Entfernt außerdem den GPU-Eintrag der installierten Exe: `RegDeleteValue(HKCU, 'Software\Microsoft\DirectX\UserGpuPreferences', ExpandConstant('{app}\rusty-pomodoro-overlay.exe'))` an derselben Stelle (Abschnitt 2.1).
 - `%USERPROFILE%\.rusty_pomodoro_overlay\` (Einstellungen, Themes, `absturz.txt`) **bleibt immer** stehen. Die Doku nennt den Pfad zum Aufräumen von Hand.
 
 **Update**

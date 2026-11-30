@@ -33,6 +33,9 @@ fn main() {
         plattform::Instanz::Zweite => return,
     };
 
+    // iGPU vor dem OpenGL-Kontext eintragen, sonst wählt der Treiber evtl. die dGPU (SPEC 2.1)
+    plattform::igpu_bevorzugen();
+
     // 5. Overlay unsichtbar und ohne Fokus erzeugen; Lage setzt der erste logic-Aufruf
     let optionen = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()

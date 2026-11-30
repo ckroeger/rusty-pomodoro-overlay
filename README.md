@@ -2,7 +2,27 @@
 
 Ein persönlicher Pomodoro-Timer für **Windows 11**. Ein kleines, randloses Overlay zeigt die Restzeit der aktuellen Phase. Das Tray-Icon bietet dasselbe Menü wie ein Rechtsklick aufs Overlay.
 
-## Bauen und installieren
+## Installieren
+
+Alle Dateien hängen am [neuesten Release](https://github.com/ckroeger/rusty-pomodoro-overlay/releases/latest). Es gibt drei Wege:
+
+1. **Installer (empfohlen):** `rusty-pomodoro-overlay-setup.exe` ausführen. Er braucht keine Adminrechte und installiert nach `%LOCALAPPDATA%\Programs\Rusty Pomodoro Overlay\`. Er legt einen Eintrag im Startmenü an, auf Wunsch auch *Mit Windows starten*. Ein Update ist dasselbe Setup in neuerer Version.
+2. **Nur die Exe (portabel):** `rusty-pomodoro-overlay.exe` herunterladen und von einem beliebigen Ordner aus starten.
+3. **Aus dem Quelltext:** siehe *Bauen*. Das legt `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe` an.
+
+**Nichts ist signiert.** Beim ersten Start warnt Windows SmartScreen: „Weitere Informationen“ → „Trotzdem ausführen“. Ob der Download unverändert ist, zeigt der Vergleich mit `SHA256SUMS.txt` vom Release:
+
+```powershell
+Get-FileHash .\rusty-pomodoro-overlay-setup.exe   # Hash muss in SHA256SUMS.txt stehen (dort klein geschrieben)
+```
+
+Hält ein Virenscanner die Exe nach dem Download oder beim Update kurz fest, meldet Windows, die Datei werde „von einem anderen Prozess verwendet“. Dann ein paar Sekunden warten und erneut versuchen.
+
+Gestartet wird über das Startmenü, die Exe direkt oder *Mit Windows starten*. Ein zweiter Start öffnet keine zweite Instanz, er holt das laufende Overlay hervor.
+
+**Deinstallieren** über *Einstellungen → Apps → Installierte Apps* (*Apps & Features*). Das entfernt Programmordner, Startmenü-Eintrag und *Mit Windows starten*. Der Datenordner `%USERPROFILE%\.rusty_pomodoro_overlay\` mit Einstellungen und Themes bleibt stehen. Wer ihn nicht mehr braucht, löscht ihn von Hand.
+
+## Bauen
 
 Voraussetzung ist Rust ab 1.92 mit dem Ziel `x86_64-pc-windows-msvc` und das Windows SDK (bei den Visual Studio Build Tools mit „Desktopentwicklung mit C++“ dabei). Ohne SDK bricht der Build ab, weil `build.rs` App-Icon und Versionsinfo einbettet.
 
@@ -10,7 +30,15 @@ Voraussetzung ist Rust ab 1.92 mit dem Ziel `x86_64-pc-windows-msvc` und das Win
 cargo install --path .
 ```
 
-Das legt `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe` an. Gestartet wird die Exe direkt oder über *Mit Windows starten*. Ein zweiter Start öffnet keine zweite Instanz, er holt das laufende Overlay hervor.
+Den Installer baut [Inno Setup 6](https://jrsoftware.org/isinfo.php) nach `cargo build --release`:
+
+```
+iscc /DAppVersion=1.4.0 installer\rusty-pomodoro-overlay.iss
+```
+
+Das Ergebnis liegt unter `target\release\rusty-pomodoro-overlay-setup.exe`.
+
+## Beenden
 
 **Beenden** geht nur über *Beenden* im Menü (Rechtsklick aufs Overlay oder Klick aufs Tray-Icon). Alt+F4 auf dem Overlay bewirkt absichtlich nichts.
 
@@ -72,17 +100,21 @@ Im Einstellungsfenster unter *Aussehen* lassen sich alle Felder des aktiven eige
 
 ## iGPU bevorzugen
 
-Auf Laptops mit zwei Grafikkarten (z. B. Intel + NVIDIA) muss die App auf der **integrierten Grafik** laufen, sonst ist der Hintergrund des Overlays **nicht durchsichtig**, sondern deckend. Auf der dedizierten Grafikkarte geht der Alphakanal verloren; das ist eine Grenze von OpenGL auf solchen Laptops. Nebenbei braucht die App auf der integrierten Grafik deutlich weniger Arbeitsspeicher (gemessen etwa 94 MB statt 168 MB). So stellt man das ein:
+Auf Laptops mit zwei Grafikkarten (z. B. Intel + NVIDIA) muss die App auf der **integrierten Grafik** laufen, sonst ist der Hintergrund des Overlays **nicht durchsichtig**, sondern deckend. Auf der dedizierten Grafikkarte geht der Alphakanal verloren; das ist eine Grenze von OpenGL auf solchen Laptops. Nebenbei braucht die App auf der integrierten Grafik deutlich weniger Arbeitsspeicher (gemessen etwa 94 MB statt 168 MB).
+
+Das erledigt die App selbst: Kennt Windows für den Pfad der Exe noch keine Wahl, trägt sie beim Start *Energiesparmodus* ein, denselben Wert wie Einstellungen → Grafik. Eine dort schon getroffene Wahl bleibt unangetastet. Der Eintrag hängt am Pfad der Exe, Installer, portable Exe und `cargo run` bekommen also je einen eigenen. Der Deinstaller entfernt den Eintrag der installierten Exe.
+
+Ändern lässt sich die Wahl so:
 
 1. Einstellungen → System → Anzeige → Grafik
-2. `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe` hinzufügen
-3. *Energiesparmodus* wählen
+2. die Exe auswählen, nach dem Installer `%LOCALAPPDATA%\Programs\Rusty Pomodoro Overlay\rusty-pomodoro-overlay.exe`, aus dem Quelltext `%USERPROFILE%\.cargo\bin\rusty-pomodoro-overlay.exe`
+3. *Energiesparmodus* oder *Hohe Leistung* wählen
 
-Ob es wirkt, zeigt die Zeile *Grafik* im Einstellungsfenster. Die App greift dafür nicht selbst ein. Der Eintrag hängt am Pfad der Exe, für `cargo run` braucht es einen eigenen.
+Welche Grafikkarte läuft, zeigt die Zeile *Grafik* im Einstellungsfenster.
 
 ## Autostart
 
-*Mit Windows starten* im Einstellungsfenster trägt den Pfad der **gerade laufenden** Exe ein. Also in der installierten Version einschalten, nicht aus `cargo run` heraus. Sonst zeigt der Eintrag auf `target\…`.
+*Mit Windows starten* im Einstellungsfenster trägt den Pfad der **gerade laufenden** Exe ein. Also in der installierten Version einschalten, nicht aus `cargo run` heraus. Sonst zeigt der Eintrag auf `target\…`. Der Installer kann denselben Eintrag setzen, der Deinstaller entfernt ihn immer.
 
 ## Grenzen
 

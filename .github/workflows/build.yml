@@ -1,0 +1,143 @@
+# Build-Pipeline (SPEC 14.2, 14.3): prüft jeden Push auf main und jeden PR,
+# baut die Exe und legt bei einem Tag vX.Y.Z einen Release-Entwurf an.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+  EXE: target/release/rusty-pomodoro-overlay.exe
+  TAG_LAUF: ${{ github.ref_type == 'tag' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write # Release-Entwurf im Tag-Lauf
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Tag prüfen und Version setzen
+        if: env.TAG_LAUF == 'true'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          muster='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
+          if [[ ! "$TAG" =~ $muster ]]; then
+            echo "::error::Tag $TAG ist keine gültige Version (erwartet vX.Y.Z)"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$(git rev-parse "$TAG^{commit}")" origin/main; then
+            echo "::error::Tag $TAG liegt nicht auf main"
+            exit 1
+          fi
+          version="${TAG#v}"
+          grep -q '^version = "0.0.0-dev"$' Cargo.toml || {
+            echo '::error::Cargo.toml enthält nicht version = "0.0.0-dev"'
+            exit 1
+          }
+          sed -i "s/^version = \"0.0.0-dev\"$/version = \"$version\"/" Cargo.toml
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "Version $version"
+
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test
+
+      - name: Release-Build
+        run: cargo build --release
+
+      - name: Größe
+        run: |
+          groesse=$(stat -c %s "$EXE")
+          echo "Release-Exe: $groesse Byte"
+          if (( groesse >= 7000000 )); then
+            echo "::error::Release-Exe ist $groesse Byte groß, erlaubt sind unter 7000000"
+            exit 1
+          fi
+
+      - name: Doppelte Abhängigkeiten
+        run: |
+          cargo tree -d | tee doppelt.txt
+          # Zeilen ohne Einrückung sind die doppelten Crates selbst
+          if grep -E '^(skrifa|vello_cpu) v' doppelt.txt; then
+            echo "::error::skrifa oder vello_cpu ist doppelt im Abhängigkeitsbaum"
+            exit 1
+          fi
+
+      - name: cargo-audit installieren
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+
+      - name: Sicherheitslücken (RustSec)
+        run: |
+          if cargo audit; then
+            exit 0
+          fi
+          if [[ "$TAG_LAUF" == "true" ]]; then
+            echo "::error::cargo audit meldet eine bekannte Sicherheitslücke"
+            exit 1
+          fi
+          echo "::warning::cargo audit meldet eine bekannte Sicherheitslücke"
+
+      - name: Workflow-Artefakt
+        if: env.TAG_LAUF != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rusty-pomodoro-overlay
+          path: ${{ env.EXE }}
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: cargo-cyclonedx installieren
+        if: env.TAG_LAUF == 'true'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-cyclonedx
+
+      - name: Release-Entwurf
+        if: env.TAG_LAUF == 'true'
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir anhang
+          cp "$EXE" anhang/
+          cargo cyclonedx --format json --target x86_64-pc-windows-msvc \
+            --override-filename rusty-pomodoro-overlay.cdx
+          mv rusty-pomodoro-overlay.cdx.json anhang/
+          cd anhang
+          # Format von sha256sum unter Linux: "<hash>  <datei>" (Git Bash schreibt sonst "*datei")
+          for datei in rusty-pomodoro-overlay.exe rusty-pomodoro-overlay.cdx.json; do
+            printf '%s  %s\n' "$(sha256sum < "$datei" | cut -d' ' -f1)" "$datei"
+          done > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          vorab=()
+          [[ "$VERSION" == *-* ]] && vorab=(--prerelease)
+          gh release create "$TAG" --draft --verify-tag --generate-notes --title "$TAG" "${vorab[@]}" \
+            rusty-pomodoro-overlay.exe rusty-pomodoro-overlay.cdx.json SHA256SUMS.txt

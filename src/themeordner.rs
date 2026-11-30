@@ -13,6 +13,10 @@ use crate::theme::{self, Feld, Theme, Themeeintrag, Warnung, Wert};
 /// Ruhezeit, nach der Änderungen am Theme geschrieben werden.
 const VERZOEGERUNG: Duration = Duration::from_secs(1);
 
+/// Beispiel-Theme *Tomate* (SPEC 2.3, 7.3)
+static TOMATE_TOML: &str = include_str!("../assets/tomate.toml");
+static TOMATE_PNG: &[u8] = include_bytes!("../assets/tomate.png");
+
 #[derive(Debug)]
 struct Datei {
     geaendert: Option<SystemTime>,
@@ -153,6 +157,16 @@ impl Themeordner {
 
     pub fn pfad(&self) -> &Path {
         &self.pfad
+    }
+
+    /// Fehlt der Ordner, legt ihn an und schreibt das Beispiel-Theme *Tomate* hinein
+    /// (SPEC 7.3), erst das Bild, dann die Datei. Fehler werden still übergangen.
+    pub fn beispiel_anlegen(&self) {
+        let eltern = self.pfad.parent().unwrap_or(Path::new(""));
+        let _ = fs::create_dir_all(eltern)
+            .and_then(|()| fs::create_dir(&self.pfad))
+            .and_then(|()| fs::write(self.pfad.join("tomate.png"), TOMATE_PNG))
+            .and_then(|()| atomar_schreiben(&self.pfad.join("tomate.toml"), TOMATE_TOML));
     }
 
     /// Griff für `WM_ENDSESSION` (SPEC 10.4).
@@ -543,6 +557,34 @@ fokus = \"#ABCDEF\" # rot
 "
         );
         assert!(!pfad.join("probe.toml.tmp").exists());
+    }
+
+    #[test]
+    fn beispiel_anlegen_schreibt_tomate_in_einen_fehlenden_ordner() {
+        let pfad = testordner("beispiel-fehlt").join("themes");
+        let ordner = Themeordner::neu(&pfad);
+
+        ordner.beispiel_anlegen();
+
+        assert_eq!(
+            fs::read(pfad.join("tomate.png")).unwrap(),
+            include_bytes!("../assets/tomate.png")
+        );
+        assert_eq!(
+            fs::read_to_string(pfad.join("tomate.toml")).unwrap(),
+            include_str!("../assets/tomate.toml")
+        );
+        assert!(!pfad.join("tomate.toml.tmp").exists());
+    }
+
+    #[test]
+    fn beispiel_anlegen_laesst_einen_vorhandenen_leeren_ordner_leer() {
+        let pfad = testordner("beispiel-da");
+        let ordner = Themeordner::neu(&pfad);
+
+        ordner.beispiel_anlegen();
+
+        assert_eq!(fs::read_dir(&pfad).unwrap().count(), 0);
     }
 
     /// Ordner mit `probe.toml` (Inhalt `PROBE`), schon einmal eingelesen.

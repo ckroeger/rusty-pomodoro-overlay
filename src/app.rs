@@ -93,7 +93,7 @@ impl App {
         let ordner = app_ordner();
         let datei = Einstellungsdatei::oeffnen(&ordner);
         let mut themeordner = Themeordner::neu(&ordner.join("themes"));
-        themeordner.takt();
+        themeordner.takt(Instant::now());
         let einstellungen = datei.aktuell().0.clone();
         let (theme, aktives_theme) = theme_aufloesen(&themeordner, &einstellungen.theme);
         let ablauf = Ablauf::neu(einstellungen.ablauf());
@@ -500,7 +500,7 @@ impl eframe::App for App {
                 self.ablauf.einstellungen(self.einstellungen().ablauf());
                 self.theme_anwenden();
             }
-            if self.themeordner.takt() {
+            if self.themeordner.takt(jetzt) {
                 self.theme_anwenden();
             }
             if plattform::zweiter_start_angefragt(self.zeigen_event) {

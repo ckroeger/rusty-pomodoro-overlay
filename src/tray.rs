@@ -2,6 +2,7 @@
 //! auf das eine native Menü, setzt Tooltip und Icon und ordnet Menü-Klicks den Aktionen zu.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 
 use eframe::egui;
@@ -83,10 +84,10 @@ impl Tray {
     pub fn neu(ctx: &egui::Context, modell: &Menuemodell, icon: Icon) -> Option<Self> {
         let (sender, klicks) = channel();
         let wecken = ctx.clone();
-        MenuEvent::set_event_handler(Some(move |e: MenuEvent| {
+        MenuEvent::set_event_handler(Some(Arc::new(move |e: MenuEvent| {
             let _ = sender.send(e.id);
             wecken.request_repaint();
-        }));
+        })));
         // Klicks aufs Icon öffnen das Menü selbst; die Ereignisse würden sonst nur auflaufen
         TrayIconEvent::set_event_handler(Some(|_| {}));
 

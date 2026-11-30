@@ -39,17 +39,21 @@ Eigene Themes sind TOML-Dateien im Theme-Ordner:
 %USERPROFILE%\.rusty_pomodoro_overlay\themes\
 ```
 
-*Theme-Ordner öffnen* im Menü legt ihn an und öffnet ihn. Fehlende Felder übernimmt ein Theme von *Dunkel*. Beispiel `pipboy.toml`:
+*Theme-Ordner öffnen* im Menü legt ihn an und öffnet ihn. Fehlende Felder übernimmt ein Theme von *Dunkel*.
+
+Fehlt der Theme-Ordner beim Start, legt die App ihn an und schreibt das Beispiel-Theme *Tomate* hinein (`tomate.toml` und das Muster `tomate.png`). Aktiv bleibt *Dunkel*. *Tomate* ist ein gewöhnliches eigenes Theme: änderbar, und gelöscht bleibt es weg. Wer schon einen Theme-Ordner hat, benennt ihn um oder löscht ihn, um *Tomate* zu bekommen. Kurzfassung von `tomate.toml` (die Datei selbst ist kommentiert):
 
 ```toml
-name = "Pip-Boy"
+name = "Tomate"
 schrift = "jetbrains_mono"
-bild = "pipboy.jpg"
-tray_zeichen = "☢"
-fokus = "#33FF66"
-kurze_pause = "#99FFAA"
-lange_pause = "#66CCFF"
-hintergrund = "#000000CC"
+fokus = "#F2553A"
+kurze_pause = "#8BD45B"
+lange_pause = "#E8C547"
+hintergrund = "#13221AD9"
+vordergrund = "#EAF5E4"
+gedaempft = "#3F5A47"
+bild = "tomate.png"
+tray_zeichen = "🍅"
 ```
 
 - Farben als `"#RRGGBB"` oder `"#RRGGBBAA"`. Der Alphakanal von `hintergrund` ist die Deckkraft des Overlays und gilt auch für ein Bild.

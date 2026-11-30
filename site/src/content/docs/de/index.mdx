@@ -1,0 +1,42 @@
+---
+title: Rusty Pomodoro Overlay
+description: Ein kleiner, durchsichtiger Pomodoro-Timer als Overlay für Windows 11, mit Tray-Menü und eigenen Themes.
+template: splash
+hero:
+  tagline: Ein kleiner, durchsichtiger Pomodoro-Timer für Windows 11, der über deiner Arbeit schwebt und nicht stört.
+  image:
+    file: ../../../assets/screenshots/overlay-tomate.png
+    alt: Das Overlay mit dem Theme Tomate während einer Fokusphase
+  actions:
+    - text: Herunterladen
+      link: https://github.com/ckroeger/rusty-pomodoro-overlay/releases/latest
+      icon: external
+      variant: primary
+    - text: Theme erstellen
+      link: /rusty-pomodoro-overlay/de/themes/tutorial/
+      icon: right-arrow
+      variant: secondary
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+	<Card title="Overlay" icon="seti:clock">
+		Ein randloses Fenster zeigt die Restzeit, die Phase und den Fortschritt im Zyklus. Nur der
+		Hintergrund ist durchsichtig, die Ziffern bleiben scharf. Klicken startet, Ziehen verschiebt,
+		`Strg` + Mausrad ändert die Größe. [Bedienung](usage/)
+	</Card>
+	<Card title="Tray-Menü" icon="list-format">
+		Das Tray-Icon trägt die Farbe der aktuellen Phase und öffnet dasselbe Menü wie ein
+		Rechtsklick aufs Overlay: Starten, Überspringen, Zurücksetzen, Theme, Einstellungen.
+		[Bedienung](usage/#das-menü)
+	</Card>
+	<Card title="Themes" icon="seti:image">
+		Farben, Deckkraft, Schrift, ein Hintergrundbild und ein Tray-Zeichen. Geändert im
+		Theme-Editor oder als TOML-Datei. [Theme erstellen](themes/tutorial/)
+	</Card>
+	<Card title="Autostart" icon="rocket">
+		Startet auf Wunsch mit Windows, ganz ohne Adminrechte. Ein zweiter Start holt nur das
+		laufende Overlay nach vorn. [Installation](installation/#autostart)
+	</Card>
+</CardGrid>

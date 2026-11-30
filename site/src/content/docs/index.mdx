@@ -1,0 +1,44 @@
+---
+title: Rusty Pomodoro Overlay
+description: A small, see-through Pomodoro timer overlay for Windows 11, with a tray menu and your own themes.
+template: splash
+hero:
+  tagline: A small, see-through Pomodoro timer for Windows 11 that floats over your work and stays out of the way.
+  image:
+    file: ../../assets/screenshots/overlay-tomate.png
+    alt: The overlay with the theme Tomate during a focus phase
+  actions:
+    - text: Download
+      link: https://github.com/ckroeger/rusty-pomodoro-overlay/releases/latest
+      icon: external
+      variant: primary
+    - text: Create a theme
+      link: /rusty-pomodoro-overlay/themes/tutorial/
+      icon: right-arrow
+      variant: secondary
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+	<Card title="Overlay" icon="seti:clock">
+		A borderless window shows the time left, the phase and your progress through the cycle. Only
+		the background is see-through, the digits stay sharp. Click to start, drag to move,
+		`Ctrl` + mouse wheel to resize. [Usage](usage/)
+	</Card>
+	<Card title="Tray menu" icon="list-format">
+		The tray icon takes the colour of the current phase and opens the same menu as a right click
+		on the overlay: start, skip, reset, theme, settings. [Usage](usage/#the-menu)
+	</Card>
+	<Card title="Themes" icon="seti:image">
+		Colours, opacity, font, a background image and a tray character. Change them in the theme
+		editor or as a TOML file. [Create a theme](themes/tutorial/)
+	</Card>
+	<Card title="Autostart" icon="rocket">
+		Starts with Windows if you like, with no admin rights needed. A second start just brings the
+		running overlay to the front. [Installation](installation/#autostart)
+	</Card>
+</CardGrid>
+
+The app itself speaks German. These pages quote its labels as they appear, with an English
+translation in brackets.

@@ -1,5 +1,5 @@
 # Build-Pipeline (SPEC 14.2, 14.3): prüft jeden Push auf main und jeden PR,
-# baut die Exe und legt bei einem Tag vX.Y.Z einen Release-Entwurf an.
+# baut Exe und Installer und legt bei einem Tag vX.Y.Z einen Release-Entwurf an.
 name: Build
 
 on:
@@ -20,6 +20,7 @@ defaults:
 env:
   CARGO_TERM_COLOR: always
   EXE: target/release/rusty-pomodoro-overlay.exe
+  SETUP: target/release/rusty-pomodoro-overlay-setup.exe
   TAG_LAUF: ${{ github.ref_type == 'tag' }}
 
 jobs:
@@ -105,12 +106,24 @@ jobs:
           fi
           echo "::warning::cargo audit meldet eine bekannte Sicherheitslücke"
 
+      - name: Installer (SPEC 14.4)
+        run: |
+          iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          if [[ ! -x "$iscc" ]]; then
+            echo "::error::Inno Setup 6 fehlt auf dem Runner ($iscc)"
+            exit 1
+          fi
+          "$iscc" -Q "-DAppVersion=${VERSION:-0.0.0-dev}" installer/rusty-pomodoro-overlay.iss
+          ls -l "$SETUP"
+
       - name: Workflow-Artefakt
         if: env.TAG_LAUF != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: rusty-pomodoro-overlay
-          path: ${{ env.EXE }}
+          path: |
+            ${{ env.EXE }}
+            ${{ env.SETUP }}
           retention-days: 7
           if-no-files-found: error
 
@@ -127,17 +140,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir anhang
-          cp "$EXE" anhang/
+          cp "$EXE" "$SETUP" anhang/
           cargo cyclonedx --format json --target x86_64-pc-windows-msvc \
             --override-filename rusty-pomodoro-overlay.cdx
           mv rusty-pomodoro-overlay.cdx.json anhang/
           cd anhang
           # Format von sha256sum unter Linux: "<hash>  <datei>" (Git Bash schreibt sonst "*datei")
-          for datei in rusty-pomodoro-overlay.exe rusty-pomodoro-overlay.cdx.json; do
+          for datei in rusty-pomodoro-overlay.exe rusty-pomodoro-overlay-setup.exe rusty-pomodoro-overlay.cdx.json; do
             printf '%s  %s\n' "$(sha256sum < "$datei" | cut -d' ' -f1)" "$datei"
           done > SHA256SUMS.txt
           cat SHA256SUMS.txt
           vorab=()
           [[ "$VERSION" == *-* ]] && vorab=(--prerelease)
           gh release create "$TAG" --draft --verify-tag --generate-notes --title "$TAG" "${vorab[@]}" \
-            rusty-pomodoro-overlay.exe rusty-pomodoro-overlay.cdx.json SHA256SUMS.txt
+            rusty-pomodoro-overlay.exe rusty-pomodoro-overlay-setup.exe rusty-pomodoro-overlay.cdx.json \
+            SHA256SUMS.txt

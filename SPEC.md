@@ -837,7 +837,7 @@ Die Doku erklärt:
 
 ### 12.2 README *(ab v1.5.0)*
 
-Das README enthält nur noch: eine Kurzbeschreibung, den Link zur Projektseite (`https://ckroeger.github.io/rusty-pomodoro-overlay/`) und das Bauen aus dem Quelltext (Rust, Ziel `x86_64-pc-windows-msvc`, Windows SDK, `cargo install --path .`, `cargo run --example …`). Alles andere steht auf der Projektseite.
+Das README enthält nur noch: eine Kurzbeschreibung, den Link zur Projektseite (`https://ckroeger.github.io/rusty-pomodoro-overlay/`) und das Bauen aus dem Quelltext (Rust, Ziel `x86_64-pc-windows-msvc`, Windows SDK, `cargo install --path .`, `cargo run --example …`, Installer, Projektseite mit `npm`), dazu die Lizenzen der Schriften. Alles andere steht auf der Projektseite.
 
 ---
 
@@ -878,7 +878,7 @@ Ab v1.2.0:
 - `themeordner::beispiel_anlegen`: fehlender Ordner → `tomate.png` und `tomate.toml` werden geschrieben; vorhandener Ordner (auch leer) → nichts. Die eingebettete `tomate.toml` liest `theme::lesen` ohne Warnung mit allen Feldern.
 
 Ab v1.5.0:
-- Referenz und App stimmen überein: Ein Test in `theme` prüft, dass jedes Feld aus 7.1 als `` `feld` `` auf `site/src/content/docs/themes/reference.md` und `site/src/content/docs/de/themes/reference.md` vorkommt, ein Test in `einstellungsdatei`, dass jeder Schlüssel der Einstellungsdatei auf `site/src/content/docs/settings.md` und `site/src/content/docs/de/settings.md` vorkommt. Die Listen kommen aus dem Code (dieselben Konstanten, mit denen gelesen wird), die Dateien werden über `env!("CARGO_MANIFEST_DIR")` gelesen.
+- Referenz und App stimmen überein: Ein Test in `theme` prüft, dass jedes Feld aus 7.1 als `` `feld` `` auf `site/src/content/docs/themes/reference.md` und `site/src/content/docs/de/themes/reference.md` vorkommt, ein Test in `einstellungsdatei`, dass jeder Schlüssel der Einstellungsdatei auf `site/src/content/docs/settings.md` und `site/src/content/docs/de/settings.md` vorkommt. Die Listen kommen aus dem Code, dieselben Konstanten, mit denen gelesen wird: `theme::Feld::ALLE` und `einstellungsdatei::SCHLUESSEL`; `lesen` meldet jeden Schlüssel außerhalb dieser Listen als unbekannt. Weitere Tests sichern, dass `lesen` jeden Schlüssel der Listen kennt und dass `SCHLUESSEL` genau die Schlüssel der Vorlage enthält. Die Seiten werden über `env!("CARGO_MANIFEST_DIR")` gelesen.
 
 ### 13.2 Manuelle Prüfliste
 
@@ -1093,7 +1093,7 @@ Projektseite und ganze Doku auf GitHub Pages, Adresse `https://ckroeger.github.i
 **Technik**
 - **Astro Starlight** im Ordner `site/`, npm mit eingechecktem `package-lock.json`, Node LTS.
 - Sprachen über Starlight-i18n: **Englisch** ist Standard unter `/` (Root-Locale), **Deutsch** unter `/de/`, Umschalter von Starlight. Jede Seite gibt es zum Release in beiden Sprachen, die Dateinamen (und damit die Pfade) sind in beiden gleich.
-- Aussehen: Akzentfarbe ist das Tomatenrot `#F2553A` aus *Tomate*, heller und dunkler Modus, App-Icon (`assets/app-icon-256.png`) als Logo und Favicon, GitHub-Link oben rechts.
+- Aussehen: Akzentfarbe ist das Tomatenrot `#F2553A` aus *Tomate*, heller und dunkler Modus, App-Icon (`assets/app-icon-256.png`) als Logo und Favicon, GitHub-Link oben rechts. Das Logo liest Starlight direkt aus `assets/`; fürs Favicon kopiert `npm run dev`/`npm run build` die Datei vorher nach `site/public/favicon.png` (nicht eingecheckt), damit es nur eine Quelle gibt.
 
 **Aufbau** (`site/src/content/docs/`, Deutsch gleich unter `de/`)
 
@@ -1125,7 +1125,7 @@ Projektseite und ganze Doku auf GitHub Pages, Adresse `https://ckroeger.github.i
 - Auslöser: Push auf `main` und Pull Request gegen `main` (nur bauen, zur Prüfung), `release: published` und Handstart `workflow_dispatch` (bauen **und** veröffentlichen).
 - Job *bauen* auf `ubuntu-latest`: Node LTS, `npm ci` und `npm run build` in `site/`; bei Release und Handstart zusätzlich `actions/upload-pages-artifact` mit `site/dist`.
 - Job *veröffentlichen* nur bei Release und Handstart: `actions/deploy-pages`, Umgebung `github-pages`, Rechte `pages: write` und `id-token: write`.
-- Einmalig von Hand: In den Repo-Einstellungen unter *Pages* als Quelle „GitHub Actions“ wählen. Kein Branch `gh-pages`.
+- Einmalig von Hand: In den Repo-Einstellungen unter *Pages* als Quelle „GitHub Actions“ wählen. Kein Branch `gh-pages`. Unter *Environments ▸ github-pages* zusätzlich Tags `v*` erlauben, denn der Lauf zu `release: published` läuft auf dem Tag, und die Umgebung lässt anfangs nur `main` zu.
 
 **Einklang:** Wer Verhalten, Felder oder Oberfläche ändert, passt im selben Commit SPEC und beide Sprachfassungen an. Ein `cargo test` prüft, dass jeder Schlüssel aus Theme-Dateien und Einstellungsdatei auf beiden Referenzseiten steht (Abschnitt 13.1).
 

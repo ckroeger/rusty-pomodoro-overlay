@@ -1,0 +1,15 @@
+/* Akzentfarbe: Tomatenrot #F2553A aus dem Theme „Tomate“ (SPEC 14.5). */
+
+/* dunkler Modus */
+:root {
+	--sl-color-accent-low: #4a170e;
+	--sl-color-accent: #f2553a;
+	--sl-color-accent-high: #ffcdc2;
+}
+
+/* heller Modus: dunkler, damit Links auf Weiß lesbar bleiben */
+:root[data-theme='light'] {
+	--sl-color-accent-low: #ffd8cf;
+	--sl-color-accent: #c23a22;
+	--sl-color-accent-high: #5a170b;
+}

@@ -2,7 +2,7 @@
 //! ohne Traits. Rechtecke in physischen Pixeln des virtuellen Bildschirms.
 
 use std::ffi::c_void;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::Foundation::{
@@ -415,10 +415,10 @@ pub fn igpu_bevorzugen() {
 
 // --- Shell -----------------------------------------------------------------------------
 
-/// Öffnet eine Datei mit dem Standardprogramm (`open`) bzw. einen Ordner im Explorer
-/// (`explore`). Liefert, ob es geklappt hat.
-pub fn oeffnen(pfad: &Path, verb: &str) -> bool {
-    let pfad = breit(&pfad.to_string_lossy());
+/// Öffnet eine Datei oder eine URL mit dem Standardprogramm (`open`) bzw. einen Ordner im
+/// Explorer (`explore`). Liefert, ob es geklappt hat.
+pub fn oeffnen(ziel: impl AsRef<std::ffi::OsStr>, verb: &str) -> bool {
+    let pfad = breit(&ziel.as_ref().to_string_lossy());
     let ergebnis = unsafe {
         ShellExecuteW(
             std::ptr::null_mut(),
